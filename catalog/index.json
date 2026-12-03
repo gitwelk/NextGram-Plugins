@@ -1,0 +1,42 @@
+{
+  "commit": "f2dcaeef9cb895083a0a445b5b908009233ed524",
+  "format": "ngp-index",
+  "formatVersion": 1,
+  "generatedAt": "2026-12-03T13:32:42Z",
+  "plugins": [
+    {
+      "accent": "#6C8CFF",
+      "authors": [
+        {
+          "name": "NextGram",
+          "url": "https://github.com/gitwelk"
+        }
+      ],
+      "category": "appearance",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/f2dcaeef9cb895083a0a445b5b908009233ed524/plugins/dev.nextgram.betterblur/icon.png",
+      "id": "dev.nextgram.betterblur",
+      "latest": {
+        "api": 1,
+        "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.betterblur-v1.0.1/dev.nextgram.betterblur-1.0.1.ngp",
+        "minHost": ">=13.4.0",
+        "publishedAt": "2026-12-03T13:32:42Z",
+        "sha256": "b6dd68bde666ce2971b1003542f47d8125b8de7d5daa805f9913cabeddb65154",
+        "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
+        "size": 53439,
+        "verified": true,
+        "version": "1.0.1",
+        "versionCode": 2
+      },
+      "license": "GPL-3.0-or-later",
+      "name": "Better Blur",
+      "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.betterblur",
+      "summary": "Adjusts the blur strength of glass panels and other blurred surfaces.",
+      "tags": [
+        "blur",
+        "appearance",
+        "glass"
+      ]
+    }
+  ],
+  "repository": "https://github.com/gitwelk/NextGram-Plugins"
+}
