@@ -14,6 +14,10 @@ GitHub is transport, not trust. The app verifies a signed catalog index and ever
 `.ngp` package signature. A repository entry can mark a plugin as reviewed, but it
 cannot make a package signed by another key trusted.
 
+Only `code` and `script` package kinds exist. Theme packages were removed: a code plugin
+applies a theme with `ui.appearance` and replaces screens with `ui.screens`. A package
+with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND`.
+
 ## What lives here
 
 - `plugins/<id>/entry.json` — catalog metadata, source link, icon and release list.
@@ -102,6 +106,12 @@ If you use an AI agent, point it at [AGENTS.md](AGENTS.md) first.
 ## Security
 
 - Code plugins are trusted code, not sandboxed. The install screen warns about this.
+- Screen replacement (`ui.screens`) is high risk: a plugin view can imitate unprotected
+  app UI. It is off by default at install, protected surfaces stay stock, and the kernel
+  **Allow screen replacement plugins** switch disables all overlays. Never approve a
+  screen plugin you do not trust.
+- Appearance (`ui.appearance`) is applied by code plugins and is global. The **Reset
+  appearance** action and safe mode restore the previous theme.
 - Never commit private keys, keystores or CI secrets. See [KEYS.md](KEYS.md) for the
   catalog key setup.
 - Updates must use the same package signing key as the installed version.
@@ -120,6 +130,8 @@ catalog submission, and the mistakes that make the installer reject a package.
 - [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/distribution.md)
 - [Package format](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/package-format.md)
 - [SDK](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/sdk.md)
+- [Appearance API](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/themes.md)
+- [Screen replacement and slots](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/screens.md)
 - [Security model](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/security.md)
 
 ## License

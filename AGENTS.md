@@ -8,7 +8,8 @@ Read this file before writing code. The full reference is in the NextGram reposi
 
 - [Package format](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/package-format.md)
 - [SDK and extension points](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/sdk.md)
-- [Theme plugins](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/themes.md)
+- [Appearance API](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/themes.md)
+- [Screen replacement and slots](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/screens.md)
 - [Security model](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/security.md)
 - [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/distribution.md)
 
@@ -19,8 +20,12 @@ A plugin is one signed `.ngp` package. One package contains exactly one payload 
 | Kind | Payload | Author writes | Installable in this release |
 | --- | --- | --- | --- |
 | `code` | `android/dex/classes.dex` | Java or Kotlin compiled to DEX | Yes |
-| `theme` | `theme/theme.json` plus assets | JSON palette | Yes, colors only |
 | `script` | `script/main.js` | JavaScript bundle | No, returns `E_UNSUPPORTED` |
+
+A code plugin can also apply a color theme with `ui.appearance` and replace app screens
+with `ui.screens`. There is no theme package kind and no `theme/theme.json`. A package
+with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND` and:
+`Theme packages are no longer supported. Ship a code plugin with the ui.appearance permission.`
 
 For a catalog submission you also produce `plugins/<id>/entry.json`, an icon and
 optional screenshots in this repository. Never commit a `.ngp`, a keystore or a private
@@ -36,11 +41,10 @@ Target host: NextGram Android 13.4.0, SDK API `1`, `minSdk 23`, `compileSdk 36`.
 - `version` is semver. `versionCode` is a positive integer that must increase on every
   update. The catalog entry and the package manifest must carry the same values.
 - A code plugin must list `android` in `platforms` and provide `entrypoints.android`.
-- A theme plugin must provide `theme: "theme/theme.json"` and request no permissions.
 - Only one `classes.dex`. No `classes2.dex`, no native libraries, no nested archives,
   no executable scripts.
 - Limits: package 64 MB, uncompressed total 192 MB, 4096 entries, `classes.dex` 32 MB,
-  `theme/theme.json` 256 KB, `plugin.json` 256 KB, 200:1 compression ratio per entry.
+  `plugin.json` 256 KB, 200:1 compression ratio per entry.
 - Do not bundle `dev.nextgram.plugin.v1.*` classes. The SDK is `compileOnly`; the host
   provides it at runtime.
 - Do not define classes in `java.*`, `javax.*`, `android.*`, `dalvik.*`,
@@ -52,6 +56,9 @@ Target host: NextGram Android 13.4.0, SDK API `1`, `minSdk 23`, `compileSdk 36`.
 - The entry class must be public, have a public no-arg constructor and extend
   `AbstractNextGramPlugin` (or implement `NextGramPlugin` and all of its methods).
 - Request the minimum permissions. Unknown or blocked permissions reject the package.
+- `ui.screens` is high risk. Declare it only when the plugin really replaces a screen,
+  and never try to render login, passcode, payments, secret chats, the installer, the
+  plugin manager or safe mode.
 - Code plugins run as trusted code, not in a sandbox. Never add reflection escapes,
   hidden APIs or dynamic code download.
 
@@ -72,17 +79,6 @@ my-plugin/
       MySettings.java
   LICENSE
   README.md
-```
-
-Theme plugin:
-
-```text
-my-theme/
-  plugin.json
-  theme/
-    theme.json
-  assets/
-    icon.png
 ```
 
 The official shell builder copies `plugin.json`, `assets/`, the kind payload and the
@@ -118,31 +114,6 @@ Minimal code plugin:
 }
 ```
 
-Minimal theme plugin:
-
-```json
-{
-  "format": "ngp",
-  "formatVersion": 1,
-  "id": "com.example.night",
-  "name": "Night",
-  "version": "1.0.0",
-  "versionCode": 1,
-  "kind": "theme",
-  "api": 1,
-  "minHost": ">=13.4.0",
-  "platforms": ["*"],
-  "theme": "theme/theme.json",
-  "description": "A dark palette with a blue accent.",
-  "author": {
-    "name": "Example Author"
-  },
-  "license": "CC-BY-4.0",
-  "icon": "assets/icon.png",
-  "permissions": []
-}
-```
-
 Rules that are easy to miss:
 
 - `icon` must be a PNG or WebP under `assets/`, at most 2 MB and 1024x1024. Every
@@ -166,20 +137,24 @@ Implemented and enforced in this release:
 | Permission | Risk | Unlocks |
 | --- | --- | --- |
 | `ui.settings` | low | Settings entry |
-| `ui.appearance` | low | Blur strength, avatar shape and code palettes through `AppearanceHost` |
-| `ui.chat` | medium | Message actions and chat toolbar actions |
+| `ui.appearance` | low | Blur strength, avatar shape, `AppearanceTheme` and custom colors through `AppearanceHost` |
+| `ui.chat` | medium | Message actions, chat toolbar actions and chat slots |
+| `ui.chatlist` | medium | Chat list slots and future actions |
+| `ui.screens` | high | Replace `CHAT_LIST`, `CHAT`, `SETTINGS`, `PROFILE` and `MAIN_NAVIGATION` with plugin views |
+| `ui.custom_screens` | low | Open a plugin-owned full-screen view with `AndroidHost.openScreen` |
 | `messages.read` | high | Message text, message snapshots, `MessageEvent` |
 | `chats.read` | medium | `chats()` calls |
 | `accounts.list` | low | `accounts()` calls |
-| `messages.send` | high | Outgoing message interceptor |
+| `messages.send` | high | Outgoing message interceptor and `ChatScreenContext.sendText` |
 | `clipboard.write` | low | `ui().copyToClipboard(...)` |
 
-Other catalogue entries (`ui.chatlist`, `ui.profile`, `ui.drawer`, `ui.composer`,
-`messages.modify`, `messages.background`, `users.read`, `contacts.read`, `media.read`,
-`media.write`, `notifications.read`, `notifications.manage`, `accounts.switch`,
-`telegram.actions`, `network`, `clipboard.read`, `location`, `background`) are accepted
-by the verifier but have no host API in this release. Requesting them gives no
-capability; do not request them in a new plugin.
+Other catalogue entries (`ui.profile`, `ui.drawer`, `ui.composer`, `messages.modify`,
+`messages.background`, `users.read`, `contacts.read`, `media.read`, `media.write`,
+`notifications.read`, `notifications.manage`, `accounts.switch`, `telegram.actions`,
+`network`, `clipboard.read`, `location`, `background`) are accepted by the verifier but
+have no host API beyond the reserved slot permissions. Requesting them gives no
+capability; do not request them in a new plugin. `ui.screens` is off by default at
+install and can be disabled globally by the user.
 
 Blocked and rejected: `secret_chats`, `passcode`, `payments`, `calls`.
 
@@ -266,8 +241,9 @@ Available context services:
 - `contributions()`, `events()`, `interceptors()`, `services()`.
 
 `require(AppearanceHost.class)` returns the appearance host and requires
-`ui.appearance`. Any other host type throws `UnsupportedOperationException`. Do not
-call the other hosts.
+`ui.appearance`. `require(AndroidHost.class)` returns the Android host and is provided
+by `nextgram-plugin-sdk-android`. Any other host type throws
+`UnsupportedOperationException`. Do not call the other hosts.
 
 `AppearanceHost` controls:
 
@@ -275,11 +251,14 @@ call the other hosts.
 - avatar shape: `avatarShape()`, `setAvatarShape(int)`, `resetAvatarShape()` with
   `AVATAR_SHAPE_CIRCLE`, `AVATAR_SHAPE_SQUIRCLE`, `AVATAR_SHAPE_ROUNDED` and
   `AVATAR_SHAPE_SQUARE`;
-- palette: `applyPalette(AppearancePalette)`, `resetPalette()`, `hasPalette()`. Build a
-  palette from semantic tokens such as `AppearancePalette.WINDOW_BACKGROUND`,
-  `AppearancePalette.CHAT_BUBBLE_IN` and `AppearancePalette.ACCENT`. Tokens match
-  `theme/theme.json`. A code palette and a theme plugin are mutually exclusive; the
-  most recent apply wins.
+- theme: `applyTheme(AppearanceTheme)`, `resetTheme()`, `hasTheme()`,
+  `themeColor(String, int)` and `customColor(String, int)`. Build a theme from
+  `AppearanceTheme.Base.LIGHT`, `DARK` or `AMOLED`, semantic
+  `AppearancePalette` tokens, raw `Theme.key_*` values and plugin-scoped custom colors.
+  Limits: 256 entries per map, 128-character keys;
+- palette compatibility: `applyPalette(AppearancePalette)`, `resetPalette()`,
+  `hasPalette()` are wrappers over the same appearance runtime. The most recent
+  successful apply wins.
 
 Snapshots are plain Java objects:
 
@@ -340,64 +319,91 @@ Threading and budgets:
 - UI calls off the main thread throw `WrongThreadException`.
 - Do not log message contents, phone numbers or tokens. Log tag is `ngp/<plugin-id>`.
 
-Not available in this release: contacts, media, notifications, Telegram actions, send /
-edit / delete, account switching, custom Android screens, `AndroidHost`, the test SDK
-and the script SDK. Do not work around this with reflection or `org.telegram.*` imports.
+Not available in this release: contacts, media, notifications, Telegram actions, core
+send / edit / delete, account switching, the test SDK and the script SDK. Custom screens,
+`AndroidHost`, appearance themes and screen replacement are available on Android. Do not
+work around missing APIs with reflection or `org.telegram.*` imports.
 
-## 6. Theme plugin
+## 6. Appearance and screen replacement
 
-`theme/theme.json`:
+### 6.1 Appearance
 
-```json
-{
-  "formatVersion": 1,
-  "base": "dark",
-  "colors": {
-    "window.background": "#0E1117",
-    "window.backgroundGray": "#0A0D12",
-    "actionBar.background": "#0E1117",
-    "actionBar.text": "#F5F7FA",
-    "chat.background": "#0A0D12",
-    "chat.bubbleIn": "#1A1F27",
-    "chat.bubbleOut": "#2B5CFF",
-    "chat.bubbleTextIn": "#F5F7FA",
-    "chat.bubbleTextOut": "#FFFFFF",
-    "text.primary": "#F5F7FA",
-    "text.secondary": "#8B93A1",
-    "text.disabled": "#5B6472",
-    "accent": "#6D8BFF",
-    "divider": "#1F2630",
-    "link": "#6D8BFF",
-    "button.background": "#2B5CFF",
-    "button.text": "#FFFFFF",
-    "badge": "#FF5C5C",
-    "dialog.background": "#151A22",
-    "dialog.text": "#F5F7FA",
-    "notification.background": "#151A22",
-    "selection.background": "#243044",
-    "danger": "#FF5C5C",
-    "warning": "#F2B84B",
-    "success": "#4CC38A"
-  }
-}
+`ui.appearance` unlocks `require(AppearanceHost.class)`:
+
+```java
+AppearanceHost host = context.require(AppearanceHost.class);
+
+host.applyTheme(
+        AppearanceTheme.builder(AppearanceTheme.Base.DARK)
+                .color(AppearancePalette.WINDOW_BACKGROUND, 0xFF0E1117)
+                .color(AppearancePalette.TEXT_PRIMARY, 0xFFF5F7FA)
+                .color(AppearancePalette.ACCENT, 0xFF6D8BFF)
+                .rawColor("windowBackgroundWhite", 0xFF0E1117)
+                .customColor("surfaceRaised", 0xFF1B1E24)
+                .build()
+).exceptionally(error -> null);
+
+int accent = host.themeColor(AppearancePalette.ACCENT, 0xFF6D8BFF);
+int surface = host.customColor("surfaceRaised", 0xFF1B1E24);
+host.resetTheme();
 ```
 
-- `base` is `light`, `dark` or `amoled` and supplies defaults for missing tokens.
-- Colors are `#RRGGBB` or `#AARRGGBB`.
-- Unknown token names are ignored with a warning.
-- The full token set is these 25 names plus `chat.service`. A theme may declare any
-  subset.
-- `wallpaper`, `fonts` and `icons` are accepted and validated but not applied in this
-  release. Do not promise them in the catalog description.
-- One theme plugin is active at a time. Apply and revert are immediate; no restart.
-- Low-contrast text produces a preview warning. Fix the palette instead of ignoring it.
+- Base is `LIGHT`, `DARK` or `AMOLED`; it supplies defaults for missing tokens.
+- Semantic tokens are `AppearancePalette.WINDOW_BACKGROUND`,
+  `CHAT_BUBBLE_IN`, `ACCENT` and the rest of the constants. Unknown tokens throw
+  `IllegalArgumentException`.
+- Raw keys are the bare `Theme.key_*` names (`windowBackgroundWhite`, not
+  `Theme.key_windowBackgroundWhite`). Unknown keys are dropped with a warning; raw
+  keys override semantic mappings.
+- Custom keys match `[a-zA-Z0-9._-]{1,128}` and are scoped to the plugin.
+- Limits: 256 entries per map and 128-character keys.
+- `applyTheme` runs on the main thread and returns a `CompletableFuture<Void>`.
+- `applyPalette`, `resetPalette` and `hasPalette` are compatibility wrappers.
+- One appearance provider is active. Reset, disable, uninstall, revocation, safe mode or
+  a failed apply restores the previous theme.
+- There is no `theme/theme.json` and no `kind: "theme"`. Do not ship theme packages.
+
+### 6.2 Screen replacement and slots
+
+`ui.screens` unlocks `Screens.replace` for exactly `CHAT_LIST`, `CHAT`, `SETTINGS`,
+`PROFILE` and `MAIN_NAVIGATION`. `ui.custom_screens` unlocks
+`AndroidHost.openScreen`. Slots require `ui.chatlist` for `CHAT_LIST_HEADER` and
+`ui.settings` for `SETTINGS_HEADER`.
+
+```java
+AndroidHost host = context.require(AndroidHost.class);
+
+Registration chatList = host.screens().replace(ScreenKey.CHAT_LIST, ChatListScreen::new);
+Registration header = host.screens().addSlot(SlotKey.CHAT_LIST_HEADER, new HeaderContribution());
+```
+
+- The plugin returns a normal framework `View` from `PluginScreen.onCreateView`.
+- The stock fragment, navigation stack, insets, back handling and lifecycle stay
+  host-owned. The stock screen still runs under the overlay.
+- `MAIN_NAVIGATION` covers only the tab bar. There is no drawer key.
+- The five contexts expose `Chats`, `Messages`, navigation, insets, density, font scale
+  and appearance access. `ChatScreenContext.sendText` requires `messages.send`.
+- Theme changes call `PluginScreen.onThemeChanged`.
+- Rotation recreates the view through the factory; save state in storage or the view's
+  saved state.
+- `ScreenContext.screenKey()` is `null` for screens opened with `openScreen`.
+- Registrations are removed on disable, uninstall, revocation and safe mode.
+
+Protected surfaces never receive plugin views or contexts: login, passcode, payments,
+secret chats, installer, consent, safe mode, plugin manager, calls and inactive accounts.
+`SharedConfig.appLocked` also resolves to stock. Do not imitate these surfaces. The user
+can disable all screen replacement plugins with the kernel switch **Allow screen
+replacement plugins**, and safe mode resets appearance and screens.
+
+A plugin cannot provide a `BaseFragment`, `Activity`, `Service`, `BroadcastReceiver` or
+`ContentProvider`. It cannot change the navigation stack or another plugin's screen.
 
 ## 7. Build and sign
 
 From the NextGram repository root:
 
 ```bash
-./gradlew :nextgram-plugin-sdk:compileJava
+./gradlew :nextgram-plugin-sdk:compileJava :nextgram-plugin-sdk-android:assembleDebug
 docs/plugins/tools/build-ngp.sh path/to/my-plugin out/my-plugin-1.0.0.ngp
 ```
 
@@ -497,9 +503,9 @@ uninstall first. The app shows the permission diff and never installs silently.
 | --- | --- |
 | `E_MANIFEST` | Missing field, wrong type, invalid ID, duplicate permission |
 | `E_FORMAT` | `formatVersion` is not `1` |
-| `E_PERMISSION` | Unknown or blocked permission, permission on a theme |
+| `E_PERMISSION` | Unknown or blocked permission |
 | `E_PLATFORM` | Code plugin without `android` in `platforms` |
-| `E_PAYLOAD` | Missing `classes.dex`, `theme/theme.json` or `script/main.js` |
+| `E_PAYLOAD` | Missing `classes.dex` or `script/main.js` |
 | `E_DEX` | Bad DEX magic, version outside `035`-`039`, more than one DEX |
 | `E_SIGNATURE` | Missing, invalid or cross-key signature |
 | `E_UNSIGNED` | Unsigned package outside developer mode |
@@ -509,8 +515,8 @@ uninstall first. The app shows the permission diff and never installs silently.
 | `E_UNSAFE_PATH` | `..`, absolute path, backslash, symlink, duplicate or non-NFC name |
 | `E_DUPLICATE_ENTRY` | The same ZIP entry appears twice |
 | `E_UNSUPPORTED` | Script package in this release |
+| `E_UNSUPPORTED_KIND` | `kind: "theme"` was removed; ship a code plugin with `ui.appearance` |
 | `E_UNSUPPORTED_API` | `api` is not `1` or `minHost` excludes 13.4.0 |
-| `E_THEME` | Invalid token name, color or theme asset |
 
 ## 11. Definition of done
 
@@ -518,6 +524,10 @@ uninstall first. The app shows the permission diff and never installs silently.
 - [ ] The entry class is public, has a no-arg constructor and extends
       `AbstractNextGramPlugin`.
 - [ ] Only implemented APIs and permissions are used.
+- [ ] Appearance is applied with `AppearanceTheme`; the package has no `theme/` payload.
+- [ ] Screen replacement handles rotation, back, insets, RTL and the protected-surface
+      rules; it never imitates login, passcode, payments, secret chats, the installer,
+      the plugin manager or safe mode.
 - [ ] The dashboard, settings and actions work after a restart.
 - [ ] Permission denial is handled without a crash.
 - [ ] No secret chats, no Android components, no resources, no native code.
