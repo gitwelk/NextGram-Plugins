@@ -32,15 +32,15 @@ cannot make a package signed by another key trusted.
 Built `.ngp` files are **not** committed. They are uploaded to GitHub Releases:
 
 ```text
-tag:   dev.example.hello-v1.0.0
-asset: dev.example.hello-1.0.0.ngp
+tag:   com.example.translator-v1.2.0
+asset: com.example.translator-1.2.0.ngp
 ```
 
 ## Add a plugin
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). The short version:
 
-1. Create `plugins/<id>/entry.json` from the sample entry.
+1. Create `plugins/<id>/entry.json` from `templates/entry.json`.
 2. Add `icon.png` or `icon.webp` and optional screenshots.
 3. Build and sign the `.ngp` package with the author key.
 4. Publish a GitHub Release with the tag and asset named in `entry.json`.

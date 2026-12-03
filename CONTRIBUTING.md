@@ -19,7 +19,7 @@ The `app.nextgram.*` namespace is reserved for official built-in plugins.
 ## Steps
 
 1. Fork the repository.
-2. Create `plugins/<id>/` using `plugins/dev.example.hello/entry.json` as a template.
+2. Create `plugins/<id>/` using `templates/entry.json` as a template.
 3. Add `icon.png` or `icon.webp` (at most 2 MB and 1024×1024) and optional
    screenshots (at most 6, each at most 4 MB).
 4. Build the package with `docs/plugins/tools/build-ngp.sh` or your own build.

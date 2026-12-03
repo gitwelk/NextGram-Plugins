@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.plugin",
+  "name": "Example Plugin",
+  "summary": "One sentence about what the plugin does.",
+  "category": "tools",
+  "tags": ["example"],
+  "license": "MIT",
+  "source": "https://github.com/example/plugin",
+  "authors": [
+    {
+      "name": "Example Author",
+      "url": "https://github.com/example"
+    }
+  ],
+  "icon": "icon.png",
+  "screenshots": ["screenshots/main.png"],
+  "presentation": {
+    "accent": "#3E88C8"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "com.example.plugin-v1.0.0",
+      "asset": "com.example.plugin-1.0.0.ngp"
+    }
+  ]
+}
