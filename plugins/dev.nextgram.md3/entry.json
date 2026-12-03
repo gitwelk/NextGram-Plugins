@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.md3",
+  "name": "Material Design 3",
+  "summary": "Material Design 3 palette, accent colors and avatar shapes for NextGram.",
+  "category": "appearance",
+  "tags": ["material-design", "theme", "palette", "avatar"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.md3",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#6750A4"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.md3-v1.0.0",
+      "asset": "dev.nextgram.md3-1.0.0.ngp"
+    }
+  ]
+}

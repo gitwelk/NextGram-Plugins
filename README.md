@@ -4,9 +4,9 @@ Plugin repository for [NextGram](https://github.com/gitwelk/NextGram). This repo
 is the default source for **NextGram Settings → Plugins → Repository**.
 
 Status: catalog scaffold and first-party release automation prepared. The structure,
-schema, index builder, signing and validation workflows are in place. Better Blur is
-ready to publish; the first release and index are created by the `release-plugin`
-workflow after the first-party signing secrets are configured. The in-app Repository
+schema, index builder, signing and validation workflows are in place. Better Blur and
+Material Design 3 are ready to publish; the first releases and index are created by the
+`release-plugin` workflow after the first-party signing secrets are configured. The in-app Repository
 screen, signed index client, install flow, updates and revocations are implemented; the
 official key is pinned in the app.
 

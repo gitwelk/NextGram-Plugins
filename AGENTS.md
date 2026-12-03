@@ -166,7 +166,7 @@ Implemented and enforced in this release:
 | Permission | Risk | Unlocks |
 | --- | --- | --- |
 | `ui.settings` | low | Settings entry |
-| `ui.appearance` | low | Blur strength through `AppearanceHost` |
+| `ui.appearance` | low | Blur strength, avatar shape and code palettes through `AppearanceHost` |
 | `ui.chat` | medium | Message actions and chat toolbar actions |
 | `messages.read` | high | Message text, message snapshots, `MessageEvent` |
 | `chats.read` | medium | `chats()` calls |
@@ -265,8 +265,21 @@ Available context services:
 - `accounts()`, `chats()`, `messages()` read-only;
 - `contributions()`, `events()`, `interceptors()`, `services()`.
 
-`require(AppearanceHost.class)` returns the blur host and requires `ui.appearance`.
-Any other host type throws `UnsupportedOperationException`. Do not call the other hosts.
+`require(AppearanceHost.class)` returns the appearance host and requires
+`ui.appearance`. Any other host type throws `UnsupportedOperationException`. Do not
+call the other hosts.
+
+`AppearanceHost` controls:
+
+- blur: `blurStrength()`, `setBlurStrength(int)`, `resetBlurStrength()`;
+- avatar shape: `avatarShape()`, `setAvatarShape(int)`, `resetAvatarShape()` with
+  `AVATAR_SHAPE_CIRCLE`, `AVATAR_SHAPE_SQUIRCLE`, `AVATAR_SHAPE_ROUNDED` and
+  `AVATAR_SHAPE_SQUARE`;
+- palette: `applyPalette(AppearancePalette)`, `resetPalette()`, `hasPalette()`. Build a
+  palette from semantic tokens such as `AppearancePalette.WINDOW_BACKGROUND`,
+  `AppearancePalette.CHAT_BUBBLE_IN` and `AppearancePalette.ACCENT`. Tokens match
+  `theme/theme.json`. A code palette and a theme plugin are mutually exclusive; the
+  most recent apply wins.
 
 Snapshots are plain Java objects:
 
