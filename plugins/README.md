@@ -9,4 +9,5 @@ plugins/<id>/screenshots/
 ```
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) and use
-[templates/entry.json](../templates/entry.json) as the starting point.
+[templates/entry.json](../templates/entry.json) as the starting point. AI coding agents
+should start with [AGENTS.md](../AGENTS.md).

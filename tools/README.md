@@ -14,7 +14,8 @@ python3 tools/validate_revocations.py catalog/revocations.example.json
 
 ## Index release
 
-The `publish-index` workflow runs when a GitHub release is published:
+The `publish-index` workflow runs when a GitHub release is published, or manually with
+`workflow_dispatch`:
 
 1. downloads the release `.ngp` assets;
 2. validates the catalog entries;
@@ -53,8 +54,9 @@ Android `RepositoryTrust` constant.
 
 ## Revocations
 
-Copy `catalog/revocations.example.json` to `catalog/revocations.json`, edit the
-entries, validate, and sign it with the same key:
+Revocations are published by the maintainers, not by the index workflow. Copy
+`catalog/revocations.example.json` to `catalog/revocations.json`, edit the entries,
+validate, and sign it with the same key:
 
 ```bash
 python3 tools/validate_revocations.py catalog/revocations.json

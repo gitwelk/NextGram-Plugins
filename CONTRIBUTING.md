@@ -24,12 +24,15 @@ The `app.nextgram.*` namespace is reserved for official built-in plugins.
    screenshots (at most 6, each at most 4 MB).
 4. Build the package with `docs/plugins/tools/build-ngp.sh` or your own build.
 5. Sign with your author key. Do not use a temporary key for a public release.
-6. Create a GitHub Release in your own repository or in this repository:
+6. Put the planned tag and asset name in `entry.json`:
    - tag: `<id>-v<version>`, for example `com.example.translator-v1.2.0`;
    - asset: `<id>-<version>.ngp`, for example `com.example.translator-1.2.0.ngp`.
-7. Put the tag and asset name in `entry.json`.
-8. Run `python tools/validate_catalog.py`.
-9. Open a pull request and fill in the template.
+7. Run `python tools/validate_catalog.py`.
+8. Open a pull request and fill in the template.
+9. After the pull request is merged, publish the GitHub Release in this repository with
+   the exact tag and asset name. Keep the `.ngp` file out of the source tree; attach it
+   to the release. The workflow downloads assets from this repository, not from the
+   author's fork.
 
 ## Requirements
 
@@ -44,16 +47,18 @@ The `app.nextgram.*` namespace is reserved for official built-in plugins.
 
 ## Review
 
-CI checks the structure, schema, image limits, ID uniqueness, version ordering and
-package signature. A maintainer reviews behavior, permissions, source and license.
+CI checks the structure, schema, image limits, ID uniqueness, version consistency with
+the package manifest and the package signature. A maintainer reviews behavior,
+permissions, source and license.
 
 `verified: true` means "reviewed by the NextGram maintainers". It does not mean the
 plugin is safe, and it does not bypass the install warning.
 
 ## Updates
 
-A new version needs a new release and a new `entry.json` version entry. CI rebuilds the
-index. The app offers the update only when:
+A new version needs a new `entry.json` version entry, a merged pull request and a
+release with the matching tag and asset. CI rebuilds the index. The app offers the
+update only when:
 
 - the plugin ID matches;
 - `versionCode` is higher;
