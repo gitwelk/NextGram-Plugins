@@ -1,0 +1,74 @@
+name: tag-release-plugin
+
+on:
+  push:
+    tags:
+      - dev.nextgram.*-v*
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: release-plugin
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          plugin="${TAG%-v*}"
+          version="${TAG##*-v}"
+          if [ -z "$plugin" ] || [ -z "$version" ]; then
+            echo "invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          echo "plugin=$plugin" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Validate tag
+        env:
+          PLUGIN: ${{ steps.tag.outputs.plugin }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          python3 - "$PLUGIN" "$VERSION" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          plugin, version = sys.argv[1:3]
+          manifest = json.loads(
+              Path(f"sources/{plugin}/plugin.json").read_text(encoding="utf-8")
+          )
+          if manifest.get("id") != plugin:
+              raise SystemExit("tag plugin id does not match plugin.json")
+          if manifest.get("version") != version:
+              raise SystemExit("tag version does not match plugin.json")
+          print(f"tag matches {plugin} {version}")
+          PY
+
+      - name: Dispatch release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PLUGIN: ${{ steps.tag.outputs.plugin }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $TAG already exists"
+            exit 0
+          fi
+          echo "dispatching $PLUGIN $VERSION"
+          gh workflow run release-plugin.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f plugin="$PLUGIN" \
+            -f bump=current \
+            -f allow_existing_tag=true

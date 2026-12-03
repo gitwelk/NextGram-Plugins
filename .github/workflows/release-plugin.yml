@@ -31,6 +31,11 @@ on:
         required: false
         default: false
         type: boolean
+      allow_existing_tag:
+        description: Reuse a tag that already points to the release commit
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -85,13 +90,23 @@ jobs:
       - name: Validate catalog entry
         run: python3 tools/validate_catalog.py
 
-      - name: Check tag is free
+      - name: Check tag
         env:
           TAG: ${{ steps.prepare.outputs.tag }}
+          ALLOW_EXISTING: ${{ inputs.allow_existing_tag }}
         run: |
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG"; then
-            echo "tag $TAG already exists" >&2
-            exit 1
+            if [ "$ALLOW_EXISTING" != "true" ]; then
+              echo "tag $TAG already exists" >&2
+              exit 1
+            fi
+            tag_commit="$(git rev-list -n 1 "$TAG")"
+            head_commit="$(git rev-parse HEAD)"
+            if [ "$tag_commit" != "$head_commit" ]; then
+              echo "tag $TAG does not point to HEAD" >&2
+              exit 1
+            fi
+            echo "reusing tag $TAG at $head_commit"
           fi
 
       - name: Compile plugin SDK
@@ -173,16 +188,21 @@ jobs:
           VERSION: ${{ steps.prepare.outputs.version }}
           NAME: ${{ steps.prepare.outputs.name }}
           NOTES: ${{ inputs.notes }}
+          ALLOW_EXISTING: ${{ inputs.allow_existing_tag }}
         run: |
           {
             if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
             printf 'Source: %s@%s\n\n' "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)"
             printf 'SHA-256: `%s`\n' "$(sha256sum "artifacts/$ASSET" | cut -d' ' -f1)"
           } > release-notes.md
+          target_args=()
+          if [ "$ALLOW_EXISTING" != "true" ]; then
+            target_args+=(--target "$(git rev-parse HEAD)")
+          fi
           gh release create "$TAG" "artifacts/$ASSET" \
             --title "$NAME $VERSION" \
             --notes-file release-notes.md \
-            --target "$(git rev-parse HEAD)"
+            "${target_args[@]}"
 
   publish:
     needs: release

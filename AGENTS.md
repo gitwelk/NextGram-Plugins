@@ -417,9 +417,10 @@ jarsigner -verify out/my-plugin-1.0.0.ngp
 - First-party `dev.nextgram.*` plugins are released by the `release-plugin` workflow.
   It compiles the SDK, signs with the `FIRSTPARTY_KEYSTORE_BASE64` secret, commits the
   version bump, creates the GitHub Release and rebuilds the index. A merged
-  `versionCode` increase is detected by `auto-release-plugin`, which dispatches the
-  same workflow automatically. Do not sign a first-party release with a local
-  temporary key.
+  `versionCode` increase is detected by `auto-release-plugin`, and a pushed
+  `dev.nextgram.<id>-v<version>` tag is handled by `tag-release-plugin`; both
+  dispatch the same workflow automatically. Do not sign a first-party release with a
+  local temporary key.
 
 ## 8. Test on a device
 

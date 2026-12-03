@@ -34,6 +34,7 @@ cannot make a package signed by another key trusted.
 - `tools/validate_index.py`, `tools/validate_revocations.py` — schema validation.
 - `.github/workflows/validate.yml` — pull request validation.
 - `.github/workflows/auto-release.yml` — dispatches a release for a merged version bump.
+- `.github/workflows/tag-release.yml` — dispatches a release for a pushed release tag.
 - `.github/workflows/release-plugin.yml` — first-party build, signing and release.
 - `.github/workflows/publish.yml` — release asset download, index build and signing;
   also called by `release-plugin`.
@@ -52,6 +53,9 @@ Only `dev.nextgram.*` plugins use the first-party key. Releases run in one of tw
 - **Automatic:** raise `versionCode` in `sources/<id>/plugin.json` and merge it to
   `main`. `auto-release-plugin` detects the unreleased version and dispatches the
   build.
+- **Tag:** push `dev.nextgram.<id>-v<version>`. `tag-release-plugin` checks that the
+  tag matches `plugin.json`, then dispatches the same build. The tag must point to the
+  release commit.
 - **Manual:** run **Actions → release-plugin → Run workflow**:
 
 ```text
