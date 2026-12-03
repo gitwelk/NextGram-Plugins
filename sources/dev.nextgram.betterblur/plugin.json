@@ -1,0 +1,34 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.betterblur",
+  "name": "Better Blur",
+  "version": "1.0.1",
+  "versionCode": 2,
+  "kind": "code",
+  "api": 1,
+  "minHost": ">=13.4.0",
+  "platforms": [
+    "android"
+  ],
+  "entrypoints": {
+    "android": "dev.nextgram.betterblur.BetterBlurPlugin"
+  },
+  "description": "Adjusts the blur strength of glass panels and other blurred surfaces.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.settings",
+    "ui.appearance"
+  ],
+  "localization": {
+    "ru": {
+      "name": "Better Blur",
+      "description": "Меняет силу размытия стеклянных панелей и других размытых поверхностей."
+    }
+  }
+}

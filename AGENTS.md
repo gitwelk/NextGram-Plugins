@@ -145,7 +145,9 @@ Minimal theme plugin:
 
 Rules that are easy to miss:
 
-- `icon` must be a PNG or WebP under `assets/`, at most 2 MB and 1024x1024.
+- `icon` must be a PNG or WebP under `assets/`, at most 2 MB and 1024x1024. Every
+  catalog plugin must ship an icon: the manager shows it in the plugin list and the
+  plugin must reuse it with `IconRef.asset("assets/icon.png")` in its settings entry.
 - `screenshots` is optional, at most 6 paths, each at most 4 MB.
 - `homepage`, `source` and `support` must start with `https://`.
 - `update` is accepted but ignored. The catalog index is the update source.
@@ -164,6 +166,7 @@ Implemented and enforced in this release:
 | Permission | Risk | Unlocks |
 | --- | --- | --- |
 | `ui.settings` | low | Settings entry |
+| `ui.appearance` | low | Blur strength through `AppearanceHost` |
 | `ui.chat` | medium | Message actions and chat toolbar actions |
 | `messages.read` | high | Message text, message snapshots, `MessageEvent` |
 | `chats.read` | medium | `chats()` calls |
@@ -206,7 +209,7 @@ public final class HelloPlugin extends AbstractNextGramPlugin {
                 SettingsEntry.builder("main")
                         .title(LocalizedText.of("Hello"))
                         .subtitle(LocalizedText.of("Greeting options"))
-                        .icon(IconRef.host("settings"))
+                        .icon(IconRef.asset("assets/icon.png"))
                         .screen(HelloSettings::new)
                         .build()
         );
@@ -246,6 +249,7 @@ public final class HelloSettings extends AbstractSettingsScreen {
                 .section("general", "Greeting")
                 .textRow("greeting", "Greeting text", "Hello")
                 .switchRow("include_name", "Include sender name", true)
+                .sliderRow("scale", "Scale", 1, 50, 100)
                 .buttonRow("preview", "Preview", settings ->
                         settings.ui().showToast(settings.preferences()
                                 .getString("greeting", "Hello") + ", NextGram!"))
@@ -261,8 +265,8 @@ Available context services:
 - `accounts()`, `chats()`, `messages()` read-only;
 - `contributions()`, `events()`, `interceptors()`, `services()`.
 
-`require(...)` always throws `UnsupportedOperationException` in this release. Do not
-call it.
+`require(AppearanceHost.class)` returns the blur host and requires `ui.appearance`.
+Any other host type throws `UnsupportedOperationException`. Do not call the other hosts.
 
 Snapshots are plain Java objects:
 

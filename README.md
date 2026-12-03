@@ -3,11 +3,11 @@
 Plugin repository for [NextGram](https://github.com/gitwelk/NextGram). This repository
 is the default source for **NextGram Settings → Plugins → Repository**.
 
-Status: catalog scaffold published. The structure, schema, index builder, signing and
-validation workflows are in place. No plugin is published yet, and the
-`INDEX_SIGNING_KEY` secret still has to be configured. The in-app Repository screen,
-signed index client, install flow, updates and revocations are implemented; the official
-key is pinned in the app.
+Status: catalog scaffold and the first plugin release prepared. The structure, schema,
+index builder, signing and validation workflows are in place. Better Blur is ready to
+publish; the index has not been built yet because the release asset must exist first.
+The in-app Repository screen, signed index client, install flow, updates and revocations
+are implemented; the official key is pinned in the app.
 
 GitHub is transport, not trust. The app verifies a signed catalog index and every
 `.ngp` package signature. A repository entry can mark a plugin as reviewed, but it
@@ -36,8 +36,8 @@ cannot make a package signed by another key trusted.
 Built `.ngp` files are **not** committed. They are uploaded to GitHub Releases:
 
 ```text
-tag:   com.example.translator-v1.2.0
-asset: com.example.translator-1.2.0.ngp
+tag:   dev.nextgram.betterblur-v1.0.1
+asset: dev.nextgram.betterblur-1.0.1.ngp
 ```
 
 ## Add a plugin
