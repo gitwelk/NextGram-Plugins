@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.example.hello",
+  "name": "Hello NextGram",
+  "summary": "Sample catalog entry for the NextGram plugin repository.",
+  "category": "examples",
+  "tags": ["sample", "settings", "chat"],
+  "license": "GPL-3.0",
+  "source": "https://github.com/gitwelk/NextGram/tree/main/NextGram-android/docs/plugins/examples/hello-plugin",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "screenshots": ["screenshots/settings.png"],
+  "presentation": {
+    "accent": "#9D6BFF"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.example.hello-v1.0.0",
+      "asset": "dev.example.hello-1.0.0.ngp"
+    }
+  ]
+}

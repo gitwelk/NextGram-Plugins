@@ -1,0 +1,84 @@
+name: publish-index
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: pip install cryptography jsonschema
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p artifacts
+          python3 - <<'PY' > tags.txt
+          import glob
+          import json
+
+          for path in sorted(glob.glob("plugins/*/entry.json")):
+              with open(path, encoding="utf-8") as handle:
+                  for release in json.load(handle)["releases"]:
+                      print(release["tag"])
+          PY
+          while read -r tag; do
+            gh release download "$tag" --dir artifacts --pattern '*.ngp' --clobber
+          done < tags.txt
+
+      - name: Validate entries
+        run: python tools/validate_catalog.py
+
+      - name: Build index
+        run: |
+          python tools/build_index.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --commit "$(git rev-parse HEAD)" \
+            --artifacts artifacts \
+            --output catalog/index.json \
+            --verified
+
+      - name: Validate index
+        run: python tools/validate_index.py catalog/index.json
+
+      - name: Sign index
+        env:
+          INDEX_SIGNING_KEY: ${{ secrets.INDEX_SIGNING_KEY }}
+        run: |
+          if [ -z "$INDEX_SIGNING_KEY" ]; then
+            echo "INDEX_SIGNING_KEY secret is required" >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$INDEX_SIGNING_KEY" > key.pem
+          python tools/sign_index.py --key key.pem --input catalog/index.json --output catalog/index.sig
+          python tools/verify_index.py --private-key key.pem --input catalog/index.json --signature catalog/index.sig
+          rm -f key.pem
+
+      - name: Commit catalog
+        run: |
+          git config user.name "nextgram-catalog[bot]"
+          git config user.email "nextgram-catalog[bot]@users.noreply.github.com"
+          git add catalog/index.json catalog/index.sig
+          if git diff --cached --quiet; then
+            echo "index is unchanged"
+            exit 0
+          fi
+          git commit -m "update plugin catalog index"
+          git push origin main

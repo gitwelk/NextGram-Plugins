@@ -1,0 +1,14 @@
+{
+  "format": "ngp-revocations",
+  "formatVersion": 1,
+  "issuedAt": "2026-12-03T00:00:00Z",
+  "entries": [
+    {
+      "id": "dev.example.bad",
+      "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "maxVersionCode": 12,
+      "reason": "malware",
+      "severity": "critical"
+    }
+  ]
+}

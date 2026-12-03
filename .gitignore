@@ -1,0 +1,11 @@
+*.ngp
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+build/
+artifacts/
+keys/
+__pycache__/
+*.pyc
