@@ -4,9 +4,17 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      INDEX_SIGNING_KEY:
+        required: true
 
 permissions:
   contents: write
+
+concurrency:
+  group: publish-index
+  cancel-in-progress: false
 
 jobs:
   publish:

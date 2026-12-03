@@ -414,6 +414,12 @@ jarsigner -verify out/my-plugin-1.0.0.ngp
 
 - `--unsigned` is for developer-mode testing only. Release builds reject unsigned
   packages outside developer mode.
+- First-party `dev.nextgram.*` plugins are released by the `release-plugin` workflow.
+  It compiles the SDK, signs with the `FIRSTPARTY_KEYSTORE_BASE64` secret, commits the
+  version bump, creates the GitHub Release and rebuilds the index. A merged
+  `versionCode` increase is detected by `auto-release-plugin`, which dispatches the
+  same workflow automatically. Do not sign a first-party release with a local
+  temporary key.
 
 ## 8. Test on a device
 
@@ -459,6 +465,9 @@ python3 tools/validate_catalog.py
 8. After merge, publish the GitHub Release in this repository with the exact tag and
    asset name. The `publish-index` workflow downloads assets from this repository, not
    from your fork, and rebuilds `catalog/index.json` and `catalog/index.sig`.
+   First-party `dev.nextgram.*` plugins use the `release-plugin` workflow instead; it
+   bumps the version, builds and signs the package, creates the release and runs
+   `publish-index` in one run.
 
 Catalog entry limits: `name` 1-64, `summary` 1-200, at most 10 tags, at most 10 authors,
 icon at most 2 MB, screenshots at most 6 and 4 MB each, `presentation.accent` is

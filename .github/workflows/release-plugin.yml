@@ -1,0 +1,192 @@
+name: release-plugin
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: First-party plugin id under sources/
+        required: true
+        type: string
+      bump:
+        description: Version bump
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - current
+      notes:
+        description: Release notes
+        required: false
+        type: string
+      sdk_ref:
+        description: NextGram ref for the SDK and package builder
+        required: false
+        default: main
+        type: string
+      dry_run:
+        description: Build and sign without committing, releasing or updating the index
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-plugin
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN_ID: ${{ inputs.plugin }}
+    steps:
+      - name: Checkout catalog
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Checkout NextGram
+        uses: actions/checkout@v4
+        with:
+          repository: gitwelk/NextGram
+          ref: ${{ inputs.sdk_ref }}
+          path: NextGram-android
+          sparse-checkout: |
+            nextgram-plugin-sdk
+            docs/plugins/tools
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            build-tools;36.0.0
+            platforms;android-36
+
+      - name: Prepare release
+        id: prepare
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: python3 tools/prepare_release.py --plugin "$PLUGIN_ID" --bump "$BUMP"
+
+      - name: Validate catalog entry
+        run: python3 tools/validate_catalog.py
+
+      - name: Check tag is free
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG"; then
+            echo "tag $TAG already exists" >&2
+            exit 1
+          fi
+
+      - name: Compile plugin SDK
+        run: |
+          mkdir -p NextGram-android/nextgram-plugin-sdk/build/classes/java/main
+          find NextGram-android/nextgram-plugin-sdk/src/main/java -name '*.java' \
+            > "$RUNNER_TEMP/sdk-sources.txt"
+          javac --release 17 \
+            -d NextGram-android/nextgram-plugin-sdk/build/classes/java/main \
+            @"$RUNNER_TEMP/sdk-sources.txt"
+
+      - name: Build and sign package
+        env:
+          ASSET: ${{ steps.prepare.outputs.asset }}
+          FIRSTPARTY_KEYSTORE_BASE64: ${{ secrets.FIRSTPARTY_KEYSTORE_BASE64 }}
+          FIRSTPARTY_KEY_ALIAS: ${{ secrets.FIRSTPARTY_KEY_ALIAS }}
+          FIRSTPARTY_STORE_PASS: ${{ secrets.FIRSTPARTY_STORE_PASS }}
+          FIRSTPARTY_KEY_PASS: ${{ secrets.FIRSTPARTY_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FIRSTPARTY_KEYSTORE_BASE64" ]; then
+            echo "FIRSTPARTY_KEYSTORE_BASE64 is not configured" >&2
+            exit 1
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/firstparty.jks"
+          printf '%s' "$FIRSTPARTY_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          NGP_KEYSTORE="$keystore" \
+          NGP_KEY_ALIAS="$FIRSTPARTY_KEY_ALIAS" \
+          NGP_STORE_PASS="$FIRSTPARTY_STORE_PASS" \
+          NGP_KEY_PASS="$FIRSTPARTY_KEY_PASS" \
+          NextGram-android/docs/plugins/tools/build-ngp.sh \
+            "sources/$PLUGIN_ID" "artifacts/$ASSET"
+
+      - name: Verify package
+        env:
+          ASSET: ${{ steps.prepare.outputs.asset }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          VERSION_CODE: ${{ steps.prepare.outputs.version_code }}
+        run: |
+          python3 - "$PLUGIN_ID" "$VERSION" "$VERSION_CODE" "artifacts/$ASSET" <<'PY'
+          import json
+          import sys
+          import zipfile
+
+          plugin_id, version, version_code, path = sys.argv[1:5]
+          with zipfile.ZipFile(path) as archive:
+              manifest = json.loads(archive.read("plugin.json"))
+          if manifest.get("id") != plugin_id:
+              raise SystemExit("package id does not match")
+          if manifest.get("version") != version:
+              raise SystemExit("package version does not match")
+          if manifest.get("versionCode") != int(version_code):
+              raise SystemExit("package versionCode does not match")
+          print(f"verified {path}: {plugin_id} {version} ({version_code})")
+          PY
+          jarsigner -verify "artifacts/$ASSET"
+          sha256sum "artifacts/$ASSET"
+
+      - name: Commit version
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "nextgram-catalog[bot]"
+          git config user.email "nextgram-catalog[bot]@users.noreply.github.com"
+          git add "sources/$PLUGIN_ID/plugin.json" "plugins/$PLUGIN_ID/entry.json"
+          if git diff --cached --quiet; then
+            echo "version files are unchanged"
+          else
+            git commit -m "release $PLUGIN_ID ${{ steps.prepare.outputs.version }}"
+            git push origin main
+          fi
+
+      - name: Create release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          ASSET: ${{ steps.prepare.outputs.asset }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          NAME: ${{ steps.prepare.outputs.name }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
+            printf 'Source: %s@%s\n\n' "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)"
+            printf 'SHA-256: `%s`\n' "$(sha256sum "artifacts/$ASSET" | cut -d' ' -f1)"
+          } > release-notes.md
+          gh release create "$TAG" "artifacts/$ASSET" \
+            --title "$NAME $VERSION" \
+            --notes-file release-notes.md \
+            --target "$(git rev-parse HEAD)"
+
+  publish:
+    needs: release
+    if: ${{ !inputs.dry_run }}
+    uses: ./.github/workflows/publish.yml
+    secrets:
+      INDEX_SIGNING_KEY: ${{ secrets.INDEX_SIGNING_KEY }}

@@ -3,11 +3,12 @@
 Plugin repository for [NextGram](https://github.com/gitwelk/NextGram). This repository
 is the default source for **NextGram Settings → Plugins → Repository**.
 
-Status: catalog scaffold and the first plugin release prepared. The structure, schema,
-index builder, signing and validation workflows are in place. Better Blur is ready to
-publish; the index has not been built yet because the release asset must exist first.
-The in-app Repository screen, signed index client, install flow, updates and revocations
-are implemented; the official key is pinned in the app.
+Status: catalog scaffold and first-party release automation prepared. The structure,
+schema, index builder, signing and validation workflows are in place. Better Blur is
+ready to publish; the first release and index are created by the `release-plugin`
+workflow after the first-party signing secrets are configured. The in-app Repository
+screen, signed index client, install flow, updates and revocations are implemented; the
+official key is pinned in the app.
 
 GitHub is transport, not trust. The app verifies a signed catalog index and every
 `.ngp` package signature. A repository entry can mark a plugin as reviewed, but it
@@ -29,9 +30,13 @@ cannot make a package signed by another key trusted.
 - `tools/build_index.py` — builds `catalog/index.json` from entries and release assets.
 - `tools/sign_index.py`, `tools/verify_index.py`, `tools/generate_key.py` — ECDSA P-256
   index signing, verification and key generation.
+- `tools/prepare_release.py` — bumps a first-party plugin and adds its catalog release.
 - `tools/validate_index.py`, `tools/validate_revocations.py` — schema validation.
 - `.github/workflows/validate.yml` — pull request validation.
-- `.github/workflows/publish.yml` — release asset download, index build and signing.
+- `.github/workflows/auto-release.yml` — dispatches a release for a merged version bump.
+- `.github/workflows/release-plugin.yml` — first-party build, signing and release.
+- `.github/workflows/publish.yml` — release asset download, index build and signing;
+  also called by `release-plugin`.
 
 Built `.ngp` files are **not** committed. They are uploaded to GitHub Releases:
 
@@ -39,6 +44,40 @@ Built `.ngp` files are **not** committed. They are uploaded to GitHub Releases:
 tag:   dev.nextgram.betterblur-v1.0.1
 asset: dev.nextgram.betterblur-1.0.1.ngp
 ```
+
+## Release a first-party plugin
+
+Only `dev.nextgram.*` plugins use the first-party key. Releases run in one of two ways:
+
+- **Automatic:** raise `versionCode` in `sources/<id>/plugin.json` and merge it to
+  `main`. `auto-release-plugin` detects the unreleased version and dispatches the
+  build.
+- **Manual:** run **Actions → release-plugin → Run workflow**:
+
+```text
+plugin: dev.nextgram.betterblur
+bump:   patch | minor | major | current
+```
+
+`current` publishes the version already in `plugin.json` without bumping it. Any other
+bump requires `plugin.json` to match the latest release, then updates `plugin.json` and
+`entry.json` automatically. The release workflow then:
+
+1. compiles the plugin SDK from `gitwelk/NextGram`;
+2. builds and signs the `.ngp` with the first-party key;
+3. verifies the package manifest and JAR signature;
+4. commits the version files and creates the GitHub Release;
+5. runs `publish-index` to rebuild `catalog/index.json` and `catalog/index.sig`.
+
+Use `dry_run: true` to build and sign without committing or publishing. The release
+workflow needs these repository secrets:
+
+- `FIRSTPARTY_KEYSTORE_BASE64` — base64 of `keys/firstparty.jks`;
+- `FIRSTPARTY_KEY_ALIAS` — `nextgram`;
+- `FIRSTPARTY_STORE_PASS` and `FIRSTPARTY_KEY_PASS` — the keystore passwords.
+
+The catalog index still uses `INDEX_SIGNING_KEY`. A workflow can be started from the
+CLI with `gh workflow run release-plugin.yml -f plugin=<id> -f bump=patch`.
 
 ## Add a plugin
 

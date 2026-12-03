@@ -12,6 +12,24 @@ python3 tools/validate_revocations.py catalog/revocations.example.json
 
 `validate_index.py` additionally needs the `jsonschema` package.
 
+## First-party release
+
+`prepare_release.py` bumps a `dev.nextgram.*` plugin and appends its release to
+`entry.json`:
+
+```bash
+python3 tools/prepare_release.py --plugin dev.nextgram.betterblur --bump patch
+python3 tools/prepare_release.py --plugin dev.nextgram.betterblur --bump current
+```
+
+`current` publishes the version already in `plugin.json` and is safe to rerun while the
+release entry is unchanged. The `release-plugin` workflow calls this tool, builds and
+signs the package, creates the GitHub Release and then runs `publish-index`.
+
+`detect_pending_releases.py` finds first-party plugins whose `plugin.json` version code
+is higher than the latest catalog release. `auto-release-plugin` runs it on pushes to
+`main` and dispatches `release-plugin` with `bump=current` for each match.
+
 ## Index release
 
 The `publish-index` workflow runs when a GitHub release is published, or manually with
