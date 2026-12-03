@@ -6,11 +6,11 @@ the names and limits exactly: the installer is strict and rejects a package with
 
 Read this file before writing code. The full reference is in the NextGram repository:
 
-- [Package format](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/package-format.md)
-- [SDK and extension points](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/sdk.md)
-- [Theme plugins](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/themes.md)
-- [Security model](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/security.md)
-- [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/distribution.md)
+- [Package format](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/package-format.md)
+- [SDK and extension points](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/sdk.md)
+- [Theme plugins](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/themes.md)
+- [Security model](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/security.md)
+- [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/distribution.md)
 
 ## 1. What you produce
 

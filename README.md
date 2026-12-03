@@ -74,10 +74,10 @@ catalog submission, and the mistakes that make the installer reject a package.
 
 ## Documentation
 
-- [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/distribution.md)
-- [Package format](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/package-format.md)
-- [SDK](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/sdk.md)
-- [Security model](https://github.com/gitwelk/NextGram/blob/main/NextGram-android/docs/plugins/security.md)
+- [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/distribution.md)
+- [Package format](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/package-format.md)
+- [SDK](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/sdk.md)
+- [Security model](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/security.md)
 
 ## License
 
