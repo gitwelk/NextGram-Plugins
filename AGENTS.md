@@ -285,8 +285,12 @@ unstable and may change between host builds.
 
 - blur: `blurStrength()`, `setBlurStrength(int)`, `resetBlurStrength()`;
 - avatar shape: `avatarShape()`, `setAvatarShape(int)`, `resetAvatarShape()` with
-  `AVATAR_SHAPE_CIRCLE`, `AVATAR_SHAPE_SQUIRCLE`, `AVATAR_SHAPE_ROUNDED` and
-  `AVATAR_SHAPE_SQUARE`;
+  `AVATAR_SHAPE_CIRCLE`, `AVATAR_SHAPE_SQUIRCLE`, `AVATAR_SHAPE_ROUNDED`,
+  `AVATAR_SHAPE_SQUARE`, `AVATAR_SHAPE_EXTRA_SMALL`, `AVATAR_SHAPE_SMALL`,
+  `AVATAR_SHAPE_MEDIUM`, `AVATAR_SHAPE_LARGE`, `AVATAR_SHAPE_EXTRA_LARGE`,
+  `AVATAR_SHAPE_ARCH`, `AVATAR_SHAPE_LEAF`, `AVATAR_SHAPE_DIAMOND`,
+  `AVATAR_SHAPE_PENTAGON`, `AVATAR_SHAPE_HEXAGON`, `AVATAR_SHAPE_FLOWER`,
+  `AVATAR_SHAPE_COOKIE`, `AVATAR_SHAPE_CLOVER` and `AVATAR_SHAPE_BURST`;
 - theme: `applyTheme(AppearanceTheme)`, `resetTheme()`, `hasTheme()`,
   `themeColor(String, int)` and `customColor(String, int)`. Build a theme from
   `AppearanceTheme.Base.LIGHT`, `DARK` or `AMOLED`, semantic
@@ -452,6 +456,10 @@ runtime ESM import, no `node:*`, no `fetch`, no `eval` escape. The host provides
 `ctx.storage`, `ctx.ui`, `ctx.screens`, `ctx.messages()`, `ctx.chats()`,
 `ctx.chatAdmin()`, `ctx.automation()`, `ctx.http()`, `ctx.media()`,
 `ctx.notifications()`, `ctx.resources` and `ctx.native.call`.
+
+`ctx.appearance` exposes `avatarShape()`, `setAvatarShape(value)` and
+`resetAvatarShape()`. Shape values come from the `AvatarShape` constants in
+`@nextgram/plugin`, including the Material Design 3 corner scale and expressive shapes.
 
 Declarative nodes are plain objects from `@nextgram/plugin`:
 

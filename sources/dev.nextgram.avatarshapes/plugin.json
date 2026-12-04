@@ -1,0 +1,32 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.avatarshapes",
+  "name": "Avatar Shapes",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "kind": "ts",
+  "api": 1,
+  "minHost": ">=13.4.0",
+  "platforms": [
+    "android"
+  ],
+  "script": "script/main.js",
+  "description": "Changes avatar shapes with Material Design 3 corner and expressive shapes.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.settings",
+    "ui.appearance"
+  ],
+  "localization": {
+    "ru": {
+      "name": "Avatar Shapes",
+      "description": "Меняет форму аватарок: скругления Material Design 3 и выразительные формы."
+    }
+  }
+}
