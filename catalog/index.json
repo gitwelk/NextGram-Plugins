@@ -1,9 +1,43 @@
 {
-  "commit": "f2dcaeef9cb895083a0a445b5b908009233ed524",
+  "commit": "b84228badb6a0e64952954dfbe543ea33cf0ea05",
   "format": "ngp-index",
   "formatVersion": 1,
-  "generatedAt": "2026-12-03T13:32:42Z",
+  "generatedAt": "2026-12-04T19:16:43Z",
   "plugins": [
+    {
+      "accent": "#4F5BD5",
+      "authors": [
+        {
+          "name": "NextGram",
+          "url": "https://github.com/gitwelk"
+        }
+      ],
+      "category": "appearance",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b84228badb6a0e64952954dfbe543ea33cf0ea05/plugins/dev.nextgram.avatarshapes/icon.png",
+      "id": "dev.nextgram.avatarshapes",
+      "latest": {
+        "api": 1,
+        "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.avatarshapes-v1.0.0/dev.nextgram.avatarshapes-1.0.0.ngp",
+        "minHost": ">=13.4.0",
+        "publishedAt": "2026-12-04T19:16:43Z",
+        "sha256": "204c379448bb6f48ce6dfb2f41370bcdfc058cf6025621103e5ed0502c491ebe",
+        "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
+        "size": 70085,
+        "verified": true,
+        "version": "1.0.0",
+        "versionCode": 1
+      },
+      "license": "GPL-3.0-or-later",
+      "name": "Avatar Shapes",
+      "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.avatarshapes",
+      "summary": "Changes avatar shapes with Material Design 3 corner and expressive shapes.",
+      "tags": [
+        "avatar",
+        "shape",
+        "appearance",
+        "material-design"
+      ]
+    },
     {
       "accent": "#6C8CFF",
       "authors": [
@@ -13,13 +47,13 @@
         }
       ],
       "category": "appearance",
-      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/f2dcaeef9cb895083a0a445b5b908009233ed524/plugins/dev.nextgram.betterblur/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b84228badb6a0e64952954dfbe543ea33cf0ea05/plugins/dev.nextgram.betterblur/icon.png",
       "id": "dev.nextgram.betterblur",
       "latest": {
         "api": 1,
         "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.betterblur-v1.0.1/dev.nextgram.betterblur-1.0.1.ngp",
         "minHost": ">=13.4.0",
-        "publishedAt": "2026-12-03T13:32:42Z",
+        "publishedAt": "2026-12-04T19:16:43Z",
         "sha256": "b6dd68bde666ce2971b1003542f47d8125b8de7d5daa805f9913cabeddb65154",
         "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
         "size": 53439,
