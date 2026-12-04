@@ -7,8 +7,8 @@
   function text(value, options = {}) {
     return { type: "text", text: value, ...options };
   }
-  function button(label, options = {}) {
-    return { type: "button", text: label, ...options };
+  function select(value, choices, options = {}) {
+    return { type: "select", value, options: choices, ...options };
   }
   function divider(options = {}) {
     return { type: "divider", ...options };
@@ -44,6 +44,7 @@
 
   // src/index.ts
   var STORAGE_KEY = "shape";
+  var SELECTION_KEY = "shape-label";
   var DEFAULT_SHAPE = AvatarShape.Squircle;
   var SHAPES = [
     { id: AvatarShape.Circle, label: "Circle" },
@@ -67,29 +68,35 @@
   ];
   var context = null;
   var shape = DEFAULT_SHAPE;
+  function entryFor(value) {
+    return SHAPES.find((entry) => entry.id === value);
+  }
   function normalize(value) {
     if (typeof value === "number" && Number.isInteger(value) && value >= AvatarShape.Circle && value <= AvatarShape.Burst) {
       return value;
     }
+    if (typeof value === "string") {
+      const entry = SHAPES.find((item) => item.label === value);
+      if (entry !== void 0) {
+        return entry.id;
+      }
+    }
     return DEFAULT_SHAPE;
   }
-  function actionFor(id) {
-    return `shape:${id}`;
+  function labelFor(value) {
+    const entry = entryFor(value);
+    return entry !== void 0 ? entry.label : "Squircle";
   }
   function buildScreen() {
-    const rows = SHAPES.map((entry) => {
-      const label = entry.id === shape ? `✓ ${entry.label}` : entry.label;
-      return button(label, { key: actionFor(entry.id), onPress: actionFor(entry.id) });
-    });
+    const choices = SHAPES.map((entry) => ({ label: entry.label, value: entry.label }));
     return column({
       style: { padding: 16, gap: 4 },
       children: [
         text("Avatar shape", { style: { fontSize: 20, fontWeight: "bold" } }),
         text("Applies to profile photos and initials across NextGram."),
         divider(),
-        ...rows,
-        divider(),
-        button("Reset to default", { key: "reset", onPress: "reset" })
+        select(labelFor(shape), choices, { key: SELECTION_KEY }),
+        divider()
       ]
     });
   }
@@ -114,15 +121,12 @@
         title: "Avatar Shapes",
         subtitle: "Material Design 3 avatar shapes",
         screen: buildScreen,
-        onAction(action) {
-          if (action === "reset") {
-            return selectShape(DEFAULT_SHAPE);
+        async onAction(action) {
+          if (action !== SELECTION_KEY) {
+            return;
           }
-          const match = /^shape:(\d+)$/.exec(action);
-          if (match !== null) {
-            return selectShape(normalize(Number(match[1])));
-          }
-          return void 0;
+          const selected = await ctx.storage.get(SELECTION_KEY);
+          await selectShape(normalize(selected));
         }
       });
     },

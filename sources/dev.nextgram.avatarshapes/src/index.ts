@@ -1,14 +1,15 @@
 import {
   AvatarShape,
-  button,
   column,
   definePlugin,
   divider,
+  select,
   text,
   type PluginContext,
 } from "@nextgram/plugin";
 
 const STORAGE_KEY = "shape";
+const SELECTION_KEY = "shape-label";
 const DEFAULT_SHAPE: AvatarShape = AvatarShape.Squircle;
 
 interface ShapeEntry {
@@ -40,6 +41,10 @@ const SHAPES: readonly ShapeEntry[] = [
 let context: PluginContext | null = null;
 let shape: AvatarShape = DEFAULT_SHAPE;
 
+function entryFor(value: AvatarShape): ShapeEntry | undefined {
+  return SHAPES.find((entry) => entry.id === value);
+}
+
 function normalize(value: unknown): AvatarShape {
   if (
     typeof value === "number" &&
@@ -49,27 +54,30 @@ function normalize(value: unknown): AvatarShape {
   ) {
     return value as AvatarShape;
   }
+  if (typeof value === "string") {
+    const entry = SHAPES.find((item) => item.label === value);
+    if (entry !== undefined) {
+      return entry.id;
+    }
+  }
   return DEFAULT_SHAPE;
 }
 
-function actionFor(id: AvatarShape): string {
-  return `shape:${id}`;
+function labelFor(value: AvatarShape): string {
+  const entry = entryFor(value);
+  return entry !== undefined ? entry.label : "Squircle";
 }
 
 function buildScreen() {
-  const rows = SHAPES.map((entry) => {
-    const label = entry.id === shape ? `✓ ${entry.label}` : entry.label;
-    return button(label, { key: actionFor(entry.id), onPress: actionFor(entry.id) });
-  });
+  const choices = SHAPES.map((entry) => ({ label: entry.label, value: entry.label }));
   return column({
     style: { padding: 16, gap: 4 },
     children: [
       text("Avatar shape", { style: { fontSize: 20, fontWeight: "bold" } }),
       text("Applies to profile photos and initials across NextGram."),
       divider(),
-      ...rows,
+      select(labelFor(shape), choices, { key: SELECTION_KEY }),
       divider(),
-      button("Reset to default", { key: "reset", onPress: "reset" }),
     ],
   });
 }
@@ -97,15 +105,12 @@ export default definePlugin({
       title: "Avatar Shapes",
       subtitle: "Material Design 3 avatar shapes",
       screen: buildScreen,
-      onAction(action) {
-        if (action === "reset") {
-          return selectShape(DEFAULT_SHAPE);
+      async onAction(action) {
+        if (action !== SELECTION_KEY) {
+          return;
         }
-        const match = /^shape:(\d+)$/.exec(action);
-        if (match !== null) {
-          return selectShape(normalize(Number(match[1])));
-        }
-        return undefined;
+        const selected = await ctx.storage.get<string>(SELECTION_KEY);
+        await selectShape(normalize(selected));
       },
     });
   },
