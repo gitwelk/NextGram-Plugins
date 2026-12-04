@@ -89,13 +89,14 @@
   }
   function buildScreen() {
     const choices = SHAPES.map((entry) => ({ label: entry.label, value: entry.label }));
+    const options = { key: SELECTION_KEY, text: "Shape" };
     return column({
       style: { padding: 16, gap: 4 },
       children: [
         text("Avatar shape", { style: { fontSize: 20, fontWeight: "bold" } }),
         text("Applies to profile photos and initials across NextGram."),
         divider(),
-        select(labelFor(shape), choices, { key: SELECTION_KEY }),
+        select(labelFor(shape), choices, options),
         divider()
       ]
     });
