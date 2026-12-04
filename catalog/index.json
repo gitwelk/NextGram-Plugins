@@ -1,8 +1,8 @@
 {
-  "commit": "b84228badb6a0e64952954dfbe543ea33cf0ea05",
+  "commit": "f00154395287aa53cf0c0190a31bd7b2dacd2d38",
   "format": "ngp-index",
   "formatVersion": 1,
-  "generatedAt": "2026-12-04T19:16:43Z",
+  "generatedAt": "2026-12-04T19:18:21Z",
   "plugins": [
     {
       "accent": "#4F5BD5",
@@ -13,13 +13,13 @@
         }
       ],
       "category": "appearance",
-      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b84228badb6a0e64952954dfbe543ea33cf0ea05/plugins/dev.nextgram.avatarshapes/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/f00154395287aa53cf0c0190a31bd7b2dacd2d38/plugins/dev.nextgram.avatarshapes/icon.png",
       "id": "dev.nextgram.avatarshapes",
       "latest": {
         "api": 1,
         "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.avatarshapes-v1.0.0/dev.nextgram.avatarshapes-1.0.0.ngp",
         "minHost": ">=13.4.0",
-        "publishedAt": "2026-12-04T19:16:43Z",
+        "publishedAt": "2026-12-04T19:18:21Z",
         "sha256": "204c379448bb6f48ce6dfb2f41370bcdfc058cf6025621103e5ed0502c491ebe",
         "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
         "size": 70085,
@@ -47,13 +47,13 @@
         }
       ],
       "category": "appearance",
-      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b84228badb6a0e64952954dfbe543ea33cf0ea05/plugins/dev.nextgram.betterblur/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/f00154395287aa53cf0c0190a31bd7b2dacd2d38/plugins/dev.nextgram.betterblur/icon.png",
       "id": "dev.nextgram.betterblur",
       "latest": {
         "api": 1,
         "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.betterblur-v1.0.1/dev.nextgram.betterblur-1.0.1.ngp",
         "minHost": ">=13.4.0",
-        "publishedAt": "2026-12-04T19:16:43Z",
+        "publishedAt": "2026-12-04T19:18:21Z",
         "sha256": "b6dd68bde666ce2971b1003542f47d8125b8de7d5daa805f9913cabeddb65154",
         "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
         "size": 53439,
@@ -69,6 +69,40 @@
         "blur",
         "appearance",
         "glass"
+      ]
+    },
+    {
+      "accent": "#6E5EFF",
+      "authors": [
+        {
+          "name": "NextGram",
+          "url": "https://github.com/gitwelk"
+        }
+      ],
+      "category": "appearance",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/f00154395287aa53cf0c0190a31bd7b2dacd2d38/plugins/dev.nextgram.frostmenu/icon.png",
+      "id": "dev.nextgram.frostmenu",
+      "latest": {
+        "api": 1,
+        "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.frostmenu-v1.0.0/dev.nextgram.frostmenu-1.0.0.ngp",
+        "minHost": ">=13.4.0",
+        "publishedAt": "2026-12-04T19:18:21Z",
+        "sha256": "f984d9ac74b00e587142efb5596e27dfb9c071ac8ab87cef15aa8732346598cc",
+        "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
+        "size": 221202,
+        "verified": true,
+        "version": "1.0.0",
+        "versionCode": 1
+      },
+      "license": "GPL-3.0-or-later",
+      "name": "Frost Menu",
+      "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.frostmenu",
+      "summary": "Frosted message context menu with a grouped block, a floating icon pill and optional background blur.",
+      "tags": [
+        "context-menu",
+        "blur",
+        "glass",
+        "chat"
       ]
     }
   ],
