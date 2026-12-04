@@ -10,21 +10,33 @@ Read this file before writing code. The full reference is in the NextGram reposi
 - [SDK and extension points](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/sdk.md)
 - [Appearance API](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/themes.md)
 - [Screen replacement and slots](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/screens.md)
+- [TypeScript plugins](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/typescript.md)
+- [Declarative UI](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/declarative-ui.md)
+- [Capabilities](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/capabilities.md)
+- [Resources](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/resources.md)
+- [Automation](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/automation.md)
+- [Internal API](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/internal-api.md)
 - [Security model](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/security.md)
 - [Distribution and updates](https://github.com/gitwelk/NextGram/blob/main/docs/plugins/distribution.md)
 
 ## 1. What you produce
 
-A plugin is one signed `.ngp` package. One package contains exactly one payload kind:
+A plugin is one signed `.ngp` package. TypeScript is the primary language.
 
-| Kind | Payload | Author writes | Installable in this release |
+| Kind | Payload | Author writes | Trust |
 | --- | --- | --- | --- |
-| `code` | `android/dex/classes.dex` | Java or Kotlin compiled to DEX | Yes |
-| `script` | `script/main.js` | JavaScript bundle | No, returns `E_UNSUPPORTED` |
+| `ts` (`script`) | `script/main.js` | TypeScript compiled to one IIFE | QuickJS sandbox |
+| `java` (`code`) | `android/dex/classes.dex` | Java or Kotlin compiled to DEX | Trusted code |
+| `hybrid` | both payloads | TypeScript entry point plus a Java native module | Trusted code for the DEX part |
 
-A code plugin can also apply a color theme with `ui.appearance` and replace app screens
-with `ui.screens`. There is no theme package kind and no `theme/theme.json`. A package
-with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND` and:
+`java` is an alias of `code`; `ts` is an alias of `script`. New packages use the new
+names. All three kinds install, enable, disable and update. TypeScript-only packages
+reload live; hybrid and Java packages need a restart when their DEX changes.
+
+A Java package can apply a color theme with `ui.appearance`, override resources and
+replace app screens with `ui.screens`. There is no theme package kind and no
+`theme/theme.json`. A package with `kind: "theme"` is rejected with
+`E_UNSUPPORTED_KIND` and:
 `Theme packages are no longer supported. Ship a code plugin with the ui.appearance permission.`
 
 For a catalog submission you also produce `plugins/<id>/entry.json`, an icon and
@@ -40,11 +52,16 @@ Target host: NextGram Android 13.4.0, SDK API `1`, `minSdk 23`, `compileSdk 36`.
 - `format` is `"ngp"`, `formatVersion` is `1`, `api` is `1`.
 - `version` is semver. `versionCode` is a positive integer that must increase on every
   update. The catalog entry and the package manifest must carry the same values.
-- A code plugin must list `android` in `platforms` and provide `entrypoints.android`.
+- A Java package must list `android` in `platforms` and provide `entrypoints.android`.
+  A TypeScript package lists `android` or `*` and may omit `entrypoints`.
+- A hybrid package provides both payloads; `entrypoints.android` implements
+  `NextGramNativeModule` and `nativeMethods` lists every callable method.
 - Only one `classes.dex`. No `classes2.dex`, no native libraries, no nested archives,
   no executable scripts.
 - Limits: package 64 MB, uncompressed total 192 MB, 4096 entries, `classes.dex` 32 MB,
-  `plugin.json` 256 KB, 200:1 compression ratio per entry.
+  `script/main.js` 8 MB, `plugin.json` 256 KB, 200:1 compression ratio per entry.
+- `script`/`ts`/`hybrid` and every new permission or resource declaration require
+  `minHost`.
 - Do not bundle `dev.nextgram.plugin.v1.*` classes. The SDK is `compileOnly`; the host
   provides it at runtime.
 - Do not define classes in `java.*`, `javax.*`, `android.*`, `dalvik.*`,
@@ -132,34 +149,44 @@ Rules that are easy to miss:
 
 ### Permissions
 
-Implemented and enforced in this release:
+Request only what the plugin uses. Unknown or blocked permissions reject the package.
 
 | Permission | Risk | Unlocks |
 | --- | --- | --- |
 | `ui.settings` | low | Settings entry |
-| `ui.appearance` | low | Blur strength, avatar shape, `AppearanceTheme` and custom colors through `AppearanceHost` |
-| `ui.chat` | medium | Message actions, chat toolbar actions and chat slots |
-| `ui.chatlist` | medium | Chat list slots and future actions |
-| `ui.screens` | high | Replace `CHAT_LIST`, `CHAT`, `SETTINGS`, `PROFILE` and `MAIN_NAVIGATION` with plugin views |
-| `ui.custom_screens` | low | Open a plugin-owned full-screen view with `AndroidHost.openScreen` |
-| `messages.read` | high | Message text, message snapshots, `MessageEvent` |
-| `chats.read` | medium | `chats()` calls |
-| `accounts.list` | low | `accounts()` calls |
-| `messages.send` | high | Outgoing message interceptor and `ChatScreenContext.sendText` |
-| `clipboard.write` | low | `ui().copyToClipboard(...)` |
+| `ui.appearance` | low | Blur, avatar shape, theme colors |
+| `ui.resources` | high | Fonts, sounds, wallpaper, icons, haptics, motion, chrome |
+| `ui.strings` | high | Allowlisted string overrides |
+| `ui.chat` | medium | Message actions, chat toolbar actions, chat slots |
+| `ui.chatlist` | medium | Chat list slots |
+| `ui.screens` | high | Replace a catalogue screen |
+| `ui.custom_screens` | low | Open a plugin-owned full-screen view |
+| `messages.read` | high | Message text, snapshots and events |
+| `messages.send` | high | Send text and media, outgoing interceptor |
+| `messages.modify` | high | Edit and delete |
+| `messages.react` | medium | Add and remove reactions |
+| `messages.automation` | critical | Background automation rules |
+| `chats.read` | medium | Dialog snapshots and permissions |
+| `chats.members.read` | high | Member lists |
+| `chats.join` | medium | Join and leave public chats |
+| `chats.create` | high | Create groups and channels |
+| `chats.admin` | critical | Ban, mute, promote, pin, edit info, delete for all |
+| `notifications.read` | medium | Notification snapshots |
+| `notifications.manage` | high | Cancel, update and intercept notifications |
+| `network` | medium | HTTPS HTTP client |
+| `media.read` | medium | Pick files and read packaged assets |
+| `media.write` | high | Send photos, documents, voice and stickers |
+| `telegram.actions` | low | Mark read and similar account actions |
+| `internal.access` | critical | Typed unstable host facade; `java`/`hybrid` only |
+| `clipboard.write` | low | Copy text |
+| `accounts.list` | low | Account snapshots |
 
-Other catalogue entries (`ui.profile`, `ui.drawer`, `ui.composer`, `messages.modify`,
-`messages.background`, `users.read`, `contacts.read`, `media.read`, `media.write`,
-`notifications.read`, `notifications.manage`, `accounts.switch`, `telegram.actions`,
-`network`, `clipboard.read`, `location`, `background`) are accepted by the verifier but
-have no host API beyond the reserved slot permissions. Requesting them gives no
-capability; do not request them in a new plugin. `ui.screens` is off by default at
-install and can be disabled globally by the user.
-
+`messages.background` is accepted for old packages but is inert and never grants
+automation. `ui.screens` and the critical permissions are off by default at install.
 Blocked and rejected: `secret_chats`, `passcode`, `payments`, `calls`.
 
-`messages.background` is critical and requires an explicit confirmation if it is ever
-used. It is not needed for `PluginScheduler` work in this release.
+Every mutating call checks the signed-in account's Telegram rights. The host never
+bypasses a server restriction. Secret chats and protected surfaces are filtered.
 
 ## 5. Code API
 
@@ -237,13 +264,17 @@ public final class HelloSettings extends AbstractSettingsScreen {
 Available context services:
 
 - `info()`, `host()`, `storage()`, `scheduler()`, `logger()`, `ui()`, `permissions()`;
-- `accounts()`, `chats()`, `messages()` read-only;
+- `accounts()`, `chats()`, `messages()` with read, send, edit, delete, forward and
+  reaction methods;
+- `chatAdmin()`, `automation()`, `http()`, `media()`, `notifications()`;
 - `contributions()`, `events()`, `interceptors()`, `services()`.
 
-`require(AppearanceHost.class)` returns the appearance host and requires
-`ui.appearance`. `require(AndroidHost.class)` returns the Android host and is provided
-by `nextgram-plugin-sdk-android`. Any other host type throws
-`UnsupportedOperationException`. Do not call the other hosts.
+`require(AppearanceHost.class)` requires `ui.appearance`.
+`require(ResourcesHost.class)` requires `ui.resources`.
+`require(AndroidHost.class)` comes from `nextgram-plugin-sdk-android`.
+`require(InternalHost.class)` requires `internal.access`, kind `java` or `hybrid`, and
+the kernel switch. Use it only when the public API cannot express the task; it is
+unstable and may change between host builds.
 
 `AppearanceHost` controls:
 
@@ -319,10 +350,10 @@ Threading and budgets:
 - UI calls off the main thread throw `WrongThreadException`.
 - Do not log message contents, phone numbers or tokens. Log tag is `ngp/<plugin-id>`.
 
-Not available in this release: contacts, media, notifications, Telegram actions, core
-send / edit / delete, account switching, the test SDK and the script SDK. Custom screens,
-`AndroidHost`, appearance themes and screen replacement are available on Android. Do not
-work around missing APIs with reflection or `org.telegram.*` imports.
+Not available in this release: contacts, account switching, calls, payments,
+secret-chat access, arbitrary WebView or HTML screens, native `.so` plugins and the test
+SDK. Do not work around missing APIs with reflection or `org.telegram.*` imports unless
+the package is `java`/`hybrid` and the task explicitly needs the internal facade.
 
 ## 6. Appearance and screen replacement
 
@@ -398,6 +429,78 @@ replacement plugins**, and safe mode resets appearance and screens.
 A plugin cannot provide a `BaseFragment`, `Activity`, `Service`, `BroadcastReceiver` or
 `ContentProvider`. It cannot change the navigation stack or another plugin's screen.
 
+## 6.3 TypeScript plugins
+
+Use `nextgram-plugin-ts` from the NextGram repository. A TypeScript package has
+`plugin.json`, `script/main.js` after the build and optional `assets/`, `i18n/`:
+
+```bash
+cd nextgram-plugin-ts
+pnpm install
+pnpm --filter @nextgram/cli build
+node packages/cli/dist/index.js build path/to/my-plugin
+node packages/cli/dist/index.js pack path/to/my-plugin out/my-plugin-1.0.0.ngp
+```
+
+The bundle is a single IIFE that assigns `globalThis.__ngp_plugin__`. No CommonJS, no
+runtime ESM import, no `node:*`, no `fetch`, no `eval` escape. The host provides
+`ctx.storage`, `ctx.ui`, `ctx.screens`, `ctx.messages()`, `ctx.chats()`,
+`ctx.chatAdmin()`, `ctx.automation()`, `ctx.http()`, `ctx.media()`,
+`ctx.notifications()`, `ctx.resources` and `ctx.native.call`.
+
+Declarative nodes are plain objects from `@nextgram/plugin`:
+
+```ts
+import { definePlugin, column, text, button } from "@nextgram/plugin";
+
+export default definePlugin({
+  async onLoad(ctx) {
+    ctx.screens.replace("chat_list", {
+      create: () => column({
+        style: { padding: 16, gap: 8 },
+        children: [
+          text("Chats"),
+          button("Refresh", { onPress: "refresh" }),
+        ],
+      }),
+      onAction(action) {
+        if (action === "refresh") ctx.ui.invalidate();
+      },
+    });
+  },
+});
+```
+
+A hybrid package adds a Java module:
+
+```java
+public final class MyNativeModule implements NextGramNativeModule {
+    @Override public void onLoad(NativeModuleContext context) {}
+    @Override public void onUnload() {}
+    @Override public Map<String, NativeMethod> methods() {
+        return Collections.singletonMap("applyPatch", arguments -> patch(arguments));
+    }
+}
+```
+
+`plugin.json` declares `kind: "hybrid"`, both payloads, `entrypoints.android` and
+`nativeMethods: ["applyPatch"]`. TypeScript calls
+`await ctx.native.call("applyPatch", { value: 1 })`. A method present in only one list is
+unavailable. The call limit is 5 s.
+
+## 6.4 Resources, automation and admin
+
+- `ui.resources` unlocks `require(ResourcesHost.class).apply(appResources)`. Limits:
+  font 8 MB each/8 files, sound 5 MB/16 files/60 s, wallpaper 10 MB/4096x4096, icon
+  1 MB/512x512/128, string 2,000 chars/200, 32 MB copied assets total. Apply is atomic;
+  a failed apply changes nothing.
+- `messages.automation` unlocks `ctx.automation()`. Automation is off until the user
+  enables the global switch and the per-plugin toggle. Destructive actions need a
+  one-time confirmation. Rules run only while the app process is alive in v1.
+- `chats.admin` unlocks `ctx.chatAdmin()`. Ban, mute, promote, pin, edit and delete for
+  all check the account's real Telegram rights and return `E_TELEGRAM` when the server
+  denies the action.
+
 ## 7. Build and sign
 
 From the NextGram repository root:
@@ -410,6 +513,7 @@ docs/plugins/tools/build-ngp.sh path/to/my-plugin out/my-plugin-1.0.0.ngp
 - The shell builder compiles Java sources only. For Kotlin, use your own Gradle build
   that runs D8 with `--min-api 23`, bundles `kotlin-stdlib` and produces exactly
   `android/dex/classes.dex`, then sign the ZIP as JAR.
+- TypeScript, hybrid and CLI packaging use `@nextgram/cli`; see section 6.3.
 - The builder uses the newest Android build-tools and `platforms/android-36/android.jar`.
 - Without `NGP_KEYSTORE` it creates a temporary development key under the source
   directory. That key must not be used for a catalog release.
@@ -514,9 +618,9 @@ uninstall first. The app shows the permission diff and never installs silently.
 | `E_TOO_LARGE` | Package, entry, asset or ratio limit exceeded |
 | `E_UNSAFE_PATH` | `..`, absolute path, backslash, symlink, duplicate or non-NFC name |
 | `E_DUPLICATE_ENTRY` | The same ZIP entry appears twice |
-| `E_UNSUPPORTED` | Script package in this release |
+| `E_UNSUPPORTED` | A capability removed from this host build |
 | `E_UNSUPPORTED_KIND` | `kind: "theme"` was removed; ship a code plugin with `ui.appearance` |
-| `E_UNSUPPORTED_API` | `api` is not `1` or `minHost` excludes 13.4.0 |
+| `E_UNSUPPORTED_API` | `api` is not `1`, `minHost` excludes the host, or the host lacks the capability |
 
 ## 11. Definition of done
 
