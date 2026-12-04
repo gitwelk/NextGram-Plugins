@@ -55,6 +55,10 @@ jobs:
                   )
           PY
           while IFS=$'\t' read -r plugin version version_code tag; do
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              echo "skipping $tag: release is not published"
+              continue
+            fi
             output="source-assets/$plugin-$version-src.zip"
             python3 tools/package_source.py \
               --plugin "$plugin" \
@@ -80,6 +84,10 @@ jobs:
                       print(release["tag"])
           PY
           while read -r tag; do
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              echo "skipping $tag: release is not published"
+              continue
+            fi
             gh release download "$tag" --dir artifacts --pattern '*.ngp' --clobber
           done < tags.txt
 
@@ -93,7 +101,8 @@ jobs:
             --commit "$(git rev-parse HEAD)" \
             --artifacts artifacts \
             --output catalog/index.json \
-            --verified
+            --verified \
+            --skip-missing
 
       - name: Validate index
         run: python tools/validate_index.py catalog/index.json

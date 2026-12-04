@@ -23,6 +23,10 @@ class BuildError(Exception):
     pass
 
 
+class MissingArtifactError(BuildError):
+    pass
+
+
 def load_entry(entry_path):
     try:
         data = json.loads(entry_path.read_text(encoding="utf-8"))
@@ -40,7 +44,7 @@ def artifact_path(artifacts_dir, release):
     ):
         if candidate.is_file():
             return candidate
-    raise BuildError(f"missing artifact for {release['tag']}: {release['asset']}")
+    raise MissingArtifactError(f"missing artifact for {release['tag']}: {release['asset']}")
 
 
 def read_manifest(package_path):
@@ -166,7 +170,7 @@ def plugin_index(entry, artifacts_dir, verified):
     return result
 
 
-def build(repository, commit, generated_at, artifacts_dir, verified, plugins_dir=PLUGINS):
+def build(repository, commit, generated_at, artifacts_dir, verified, plugins_dir=PLUGINS, skip_missing=False):
     if not COMMIT_RE.fullmatch(commit):
         raise BuildError("commit must be a 40-character lowercase hex string")
     if not REPOSITORY_RE.fullmatch(repository):
@@ -186,10 +190,15 @@ def build(repository, commit, generated_at, artifacts_dir, verified, plugins_dir
     if not entries:
         raise BuildError("no plugin entries found")
 
-    plugins = sorted(
-        (plugin_index(entry, artifacts_dir, verified) for entry in entries),
-        key=lambda item: item["id"],
-    )
+    plugins = []
+    for entry in entries:
+        try:
+            plugins.append(plugin_index(entry, artifacts_dir, verified))
+        except MissingArtifactError as exc:
+            if not skip_missing:
+                raise
+            print(f"SKIP: {exc}", file=sys.stderr)
+    plugins.sort(key=lambda item: item["id"])
     return {
         "format": "ngp-index",
         "formatVersion": SCHEMA_VERSION,
@@ -210,6 +219,7 @@ def main(argv):
     parser.add_argument("--plugins-dir", type=Path, default=PLUGINS)
     parser.add_argument("--output", type=Path, default=ROOT / "catalog" / "index.json")
     parser.add_argument("--verified", action="store_true", help="mark releases as reviewed")
+    parser.add_argument("--skip-missing", action="store_true", help="skip entries without release artifacts")
     parser.add_argument("--generated-at", default=None)
     args = parser.parse_args(argv)
 
@@ -222,6 +232,7 @@ def main(argv):
             args.artifacts,
             args.verified,
             args.plugins_dir,
+            args.skip_missing,
         )
     except BuildError as exc:
         print(f"FAILED: {exc}", file=sys.stderr)
