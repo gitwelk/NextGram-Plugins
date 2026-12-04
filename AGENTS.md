@@ -26,7 +26,7 @@ A plugin is one signed `.ngp` package. TypeScript is the primary language.
 | Kind | Payload | Author writes | Trust |
 | --- | --- | --- | --- |
 | `ts` (`script`) | `script/main.js` | TypeScript compiled to one IIFE | QuickJS sandbox |
-| `java` (`code`) | `android/dex/classes.dex` | Java or Kotlin compiled to DEX | Trusted code |
+| `java` (`code`) | `android/dex/classes.dex` | Java compiled to DEX | Trusted code |
 | `hybrid` | both payloads | TypeScript entry point plus a Java native module | Trusted code for the DEX part |
 
 `java` is an alias of `code`; `ts` is an alias of `script`. New packages use the new
@@ -523,9 +523,7 @@ From the NextGram repository root:
 docs/plugins/tools/build-ngp.sh path/to/my-plugin out/my-plugin-1.0.0.ngp
 ```
 
-- The shell builder compiles Java sources only. For Kotlin, use your own Gradle build
-  that runs D8 with `--min-api 23`, bundles `kotlin-stdlib` and produces exactly
-  `android/dex/classes.dex`, then sign the ZIP as JAR.
+- The shell builder compiles Java sources only.
 - TypeScript, hybrid and CLI packaging use `@nextgram/cli`; see section 6.3.
 - The builder uses the newest Android build-tools and `platforms/android-36/android.jar`.
 - Without `NGP_KEYSTORE` it creates a temporary development key under the source
