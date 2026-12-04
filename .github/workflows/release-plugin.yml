@@ -64,6 +64,7 @@ jobs:
           path: NextGram-android
           sparse-checkout: |
             nextgram-plugin-sdk
+            nextgram-plugin-sdk-android
             docs/plugins/tools
 
       - uses: actions/setup-python@v5
@@ -109,12 +110,17 @@ jobs:
 
       - name: Compile plugin SDK
         run: |
-          mkdir -p NextGram-android/nextgram-plugin-sdk/build/classes/java/main
+          sdk_classes=NextGram-android/nextgram-plugin-sdk/build/classes/java/main
+          android_sdk_classes=NextGram-android/nextgram-plugin-sdk-android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+          mkdir -p "$sdk_classes" "$android_sdk_classes"
           find NextGram-android/nextgram-plugin-sdk/src/main/java -name '*.java' \
             > "$RUNNER_TEMP/sdk-sources.txt"
+          javac --release 17 -d "$sdk_classes" @"$RUNNER_TEMP/sdk-sources.txt"
+          find NextGram-android/nextgram-plugin-sdk-android/src/main/java -name '*.java' \
+            > "$RUNNER_TEMP/sdk-android-sources.txt"
           javac --release 17 \
-            -d NextGram-android/nextgram-plugin-sdk/build/classes/java/main \
-            @"$RUNNER_TEMP/sdk-sources.txt"
+            -cp "$sdk_classes:$ANDROID_HOME/platforms/android-36/android.jar" \
+            -d "$android_sdk_classes" @"$RUNNER_TEMP/sdk-android-sources.txt"
 
       - name: Build and sign package
         env:
