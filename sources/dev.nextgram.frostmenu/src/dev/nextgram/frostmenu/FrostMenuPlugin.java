@@ -41,7 +41,6 @@ public final class FrostMenuPlugin extends AbstractNextGramPlugin {
         context.contributions().addSettingsEntry(
                 SettingsEntry.builder("frost-menu")
                         .title(LocalizedText.of(Strings.title()))
-                        .subtitle(LocalizedText.of(Strings.subtitle()))
                         .icon(IconRef.asset("assets/icon.png"))
                         .screen(FrostMenuSettings::new)
                         .build()

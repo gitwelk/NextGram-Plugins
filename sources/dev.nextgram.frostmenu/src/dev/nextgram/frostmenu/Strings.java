@@ -12,10 +12,6 @@ final class Strings {
         return "Frost Menu";
     }
 
-    static String subtitle() {
-        return ru() ? "Стеклянное контекстное меню" : "Frosted message menu";
-    }
-
     static String sectionPrimary() {
         return ru() ? "Верхний блок" : "Primary block";
     }
