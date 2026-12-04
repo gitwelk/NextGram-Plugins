@@ -1,8 +1,8 @@
 {
-  "commit": "b838715d890d267a0555a03a3fc28eab319ffb49",
+  "commit": "d81bc94a062a27c899e99aed59ebee2c161e08e0",
   "format": "ngp-index",
   "formatVersion": 1,
-  "generatedAt": "2026-12-04T19:37:05Z",
+  "generatedAt": "2026-12-04T19:45:44Z",
   "plugins": [
     {
       "accent": "#4F5BD5",
@@ -13,19 +13,19 @@
         }
       ],
       "category": "appearance",
-      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b838715d890d267a0555a03a3fc28eab319ffb49/plugins/dev.nextgram.avatarshapes/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/d81bc94a062a27c899e99aed59ebee2c161e08e0/plugins/dev.nextgram.avatarshapes/icon.png",
       "id": "dev.nextgram.avatarshapes",
       "latest": {
         "api": 1,
-        "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.avatarshapes-v1.0.1/dev.nextgram.avatarshapes-1.0.1.ngp",
+        "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.avatarshapes-v1.0.2/dev.nextgram.avatarshapes-1.0.2.ngp",
         "minHost": ">=13.4.0",
-        "publishedAt": "2026-12-04T19:37:05Z",
-        "sha256": "7d2a2884b76456432a80b38a0620d02e29b962838f6400cb77a05c3ce56863dd",
+        "publishedAt": "2026-12-04T19:45:44Z",
+        "sha256": "282c58f2332976c91ab10a2b5bb37ce00da5e2e07ff546783e07ce7eee20c438",
         "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
-        "size": 70087,
+        "size": 70095,
         "verified": true,
-        "version": "1.0.1",
-        "versionCode": 2
+        "version": "1.0.2",
+        "versionCode": 3
       },
       "license": "GPL-3.0-or-later",
       "name": "Avatar Shapes",
@@ -40,9 +40,21 @@
       "versions": [
         {
           "api": 1,
+          "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.avatarshapes-v1.0.1/dev.nextgram.avatarshapes-1.0.1.ngp",
+          "minHost": ">=13.4.0",
+          "publishedAt": "2026-12-04T19:45:44Z",
+          "sha256": "7d2a2884b76456432a80b38a0620d02e29b962838f6400cb77a05c3ce56863dd",
+          "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
+          "size": 70087,
+          "verified": true,
+          "version": "1.0.1",
+          "versionCode": 2
+        },
+        {
+          "api": 1,
           "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.avatarshapes-v1.0.0/dev.nextgram.avatarshapes-1.0.0.ngp",
           "minHost": ">=13.4.0",
-          "publishedAt": "2026-12-04T19:37:05Z",
+          "publishedAt": "2026-12-04T19:45:44Z",
           "sha256": "204c379448bb6f48ce6dfb2f41370bcdfc058cf6025621103e5ed0502c491ebe",
           "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
           "size": 70085,
@@ -61,13 +73,13 @@
         }
       ],
       "category": "appearance",
-      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b838715d890d267a0555a03a3fc28eab319ffb49/plugins/dev.nextgram.betterblur/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/d81bc94a062a27c899e99aed59ebee2c161e08e0/plugins/dev.nextgram.betterblur/icon.png",
       "id": "dev.nextgram.betterblur",
       "latest": {
         "api": 1,
         "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.betterblur-v1.0.1/dev.nextgram.betterblur-1.0.1.ngp",
         "minHost": ">=13.4.0",
-        "publishedAt": "2026-12-04T19:37:05Z",
+        "publishedAt": "2026-12-04T19:45:44Z",
         "sha256": "b6dd68bde666ce2971b1003542f47d8125b8de7d5daa805f9913cabeddb65154",
         "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
         "size": 53439,
@@ -94,13 +106,13 @@
         }
       ],
       "category": "appearance",
-      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/b838715d890d267a0555a03a3fc28eab319ffb49/plugins/dev.nextgram.frostmenu/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/gitwelk/NextGram-Plugins/d81bc94a062a27c899e99aed59ebee2c161e08e0/plugins/dev.nextgram.frostmenu/icon.png",
       "id": "dev.nextgram.frostmenu",
       "latest": {
         "api": 1,
         "downloadUrl": "https://github.com/gitwelk/NextGram-Plugins/releases/download/dev.nextgram.frostmenu-v1.0.0/dev.nextgram.frostmenu-1.0.0.ngp",
         "minHost": ">=13.4.0",
-        "publishedAt": "2026-12-04T19:37:05Z",
+        "publishedAt": "2026-12-04T19:45:44Z",
         "sha256": "f984d9ac74b00e587142efb5596e27dfb9c071ac8ab87cef15aa8732346598cc",
         "signatureFingerprint": "bed9d35b537e835f240dbe9ab2efb3afa21b644c2f2a09bafc7d2db2cc4e193a",
         "size": 221202,
