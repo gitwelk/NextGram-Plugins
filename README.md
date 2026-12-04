@@ -20,6 +20,7 @@ with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND`.
 
 ## What lives here
 
+- `sources/<id>/` — the plugin source tree and `plugin.json` used to build the package.
 - `plugins/<id>/entry.json` — catalog metadata, source link, icon and release list.
 - `plugins/<id>/icon.png` or `icon.webp` — plugin icon for the repository and settings.
 - `plugins/<id>/screenshots/` — up to six screenshots.
@@ -43,12 +44,17 @@ with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND`.
 - `.github/workflows/publish.yml` — release asset download, index build and signing;
   also called by `release-plugin`.
 
-Built `.ngp` files are **not** committed. They are uploaded to GitHub Releases:
+Built `.ngp` files and source archives are **not** committed. They are uploaded to
+GitHub Releases:
 
 ```text
-tag:   dev.nextgram.betterblur-v1.0.1
-asset: dev.nextgram.betterblur-1.0.1.ngp
+tag:    dev.nextgram.betterblur-v1.0.1
+assets: dev.nextgram.betterblur-1.0.1.ngp
+        dev.nextgram.betterblur-1.0.1-src.zip
 ```
+
+The source archive is created from `sources/<id>/` at the release tag, so it contains
+exactly the code that produced the package.
 
 ## Release a first-party plugin
 
@@ -74,8 +80,9 @@ bump requires `plugin.json` to match the latest release, then updates `plugin.js
 1. compiles the plugin SDK from `gitwelk/NextGram`;
 2. builds and signs the `.ngp` with the first-party key;
 3. verifies the package manifest and JAR signature;
-4. commits the version files and creates the GitHub Release;
-5. runs `publish-index` to rebuild `catalog/index.json` and `catalog/index.sig`.
+4. commits the version files and creates the GitHub Release with the `.ngp`;
+5. runs `publish-index`, which attaches `<id>-<version>-src.zip` from the release tag
+   and rebuilds `catalog/index.json` and `catalog/index.sig`.
 
 Use `dry_run: true` to build and sign without committing or publishing. The release
 workflow needs these repository secrets:
@@ -91,15 +98,17 @@ CLI with `gh workflow run release-plugin.yml -f plugin=<id> -f bump=patch`.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). The short version:
 
-1. Create `plugins/<id>/entry.json` from `templates/entry.json`.
-2. Add `icon.png` or `icon.webp` and optional screenshots.
-3. Build and sign the `.ngp` package with the author key.
-4. Keep the signed `.ngp` ready for the release; do not commit it.
-5. Open a pull request. CI validates the entry; a maintainer reviews the package,
-   source, permissions and license.
-6. After the pull request is merged, publish the GitHub Release with the tag and asset
-   named in `entry.json`. Publishing the release triggers `publish-index`; a maintainer
-   can also run it manually.
+1. Add the complete plugin source under `sources/<id>/`, including `plugin.json`.
+2. Create `plugins/<id>/entry.json` from `templates/entry.json`.
+3. Add `icon.png` or `icon.webp` and optional screenshots.
+4. Build and sign the `.ngp` package with the author key.
+5. Keep the signed `.ngp` ready for the release; do not commit it.
+6. Open a pull request. CI validates the entry and the source tree; a maintainer
+   reviews the package, source, permissions and license.
+7. After the pull request is merged, publish the GitHub Release with the tag and asset
+   named in `entry.json`. Publishing the release triggers `publish-index`, which
+   attaches `<id>-<version>-src.zip` from `sources/<id>` and rebuilds the catalog index;
+   a maintainer can also run it manually.
 
 If you use an AI agent, point it at [AGENTS.md](AGENTS.md) first.
 

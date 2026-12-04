@@ -39,9 +39,10 @@ replace app screens with `ui.screens`. There is no theme package kind and no
 `E_UNSUPPORTED_KIND` and:
 `Theme packages are no longer supported. Ship a code plugin with the ui.appearance permission.`
 
-For a catalog submission you also produce `plugins/<id>/entry.json`, an icon and
-optional screenshots in this repository. Never commit a `.ngp`, a keystore or a private
-key here.
+For a catalog submission you also commit the complete source tree to `sources/<id>/`
+and produce `plugins/<id>/entry.json`, an icon and optional screenshots in this
+repository. Release automation attaches `<id>-<version>-src.zip` built from that
+source. Never commit a `.ngp`, a keystore or a private key here.
 
 Target host: NextGram Android 13.4.0, SDK API `1`, `minSdk 23`, `compileSdk 36`.
 
@@ -101,6 +102,10 @@ my-plugin/
 The official shell builder copies `plugin.json`, `assets/`, the kind payload and the
 optional root `LICENSE`, `CHANGELOG.md`, `README.md` and `i18n/`. Other files in the
 source directory are not packaged.
+
+Catalog submissions keep this complete tree at `sources/<id>/`. The release workflow
+packages it unchanged as `<id>-<version>-src.zip`, so every build input stays available
+next to the `.ngp`.
 
 ## 4. Manifest
 
@@ -563,12 +568,13 @@ for the wrong API level.
 
 ## 9. Submit to the catalog
 
-1. Copy `templates/entry.json` to `plugins/<id>/entry.json`.
-2. Set the same `id`, `name`, `version` and `versionCode` as `plugin.json`.
-3. Add `icon.png` or `icon.webp` and optional screenshots under `plugins/<id>/`.
-4. Set `source` to the HTTPS repository at the released commit and keep a valid SPDX
-   `license`.
-5. Add the release:
+1. Put the complete source tree under `sources/<id>/`, including `plugin.json`.
+2. Copy `templates/entry.json` to `plugins/<id>/entry.json`.
+3. Set the same `id`, `name`, `version` and `versionCode` as `plugin.json`.
+4. Add `icon.png` or `icon.webp` and optional screenshots under `plugins/<id>/`.
+5. Set `source` to `https://github.com/gitwelk/nextgram-plugins/tree/main/sources/<id>`
+   and keep a valid SPDX `license`.
+6. Add the release:
 
 ```json
 {
@@ -579,16 +585,17 @@ for the wrong API level.
 }
 ```
 
-6. Run:
+7. Run:
 
 ```bash
 python3 tools/validate_catalog.py
 ```
 
-7. Open a pull request with the template. Do not attach the `.ngp` to the pull request.
-8. After merge, publish the GitHub Release in this repository with the exact tag and
+8. Open a pull request with the template. Do not attach the `.ngp` to the pull request.
+9. After merge, publish the GitHub Release in this repository with the exact tag and
    asset name. The `publish-index` workflow downloads assets from this repository, not
-   from your fork, and rebuilds `catalog/index.json` and `catalog/index.sig`.
+   from your fork, attaches `<id>-<version>-src.zip` from the release tag, and rebuilds
+   `catalog/index.json` and `catalog/index.sig`.
    First-party `dev.nextgram.*` plugins use the `release-plugin` workflow instead; it
    bumps the version, builds and signs the package, creates the release and runs
    `publish-index` in one run.
@@ -636,7 +643,8 @@ uninstall first. The app shows the permission diff and never installs silently.
 - [ ] Permission denial is handled without a crash.
 - [ ] No secret chats, no Android components, no resources, no native code.
 - [ ] The package is signed with the author key and `jarsigner -verify` passes.
+- [ ] `sources/<id>/plugin.json` matches the latest catalog release.
 - [ ] `python3 tools/validate_catalog.py` passes.
-- [ ] The release tag and asset name match `entry.json`, and the asset is attached to a
-      release in this repository.
+- [ ] The release tag and asset name match `entry.json`, and both the `.ngp` and the
+      source archive are attached to a release in this repository.
 - [ ] No keys, keystores or `.ngp` files are committed.

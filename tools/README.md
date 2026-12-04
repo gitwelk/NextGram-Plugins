@@ -1,7 +1,7 @@
 # Catalog tooling
 
 The catalog is generated, never hand-edited. Pull requests change
-`plugins/<id>/entry.json` and its assets only.
+`sources/<id>/`, `plugins/<id>/entry.json` and its assets only.
 
 ## Local validation
 
@@ -30,17 +30,37 @@ signs the package, creates the GitHub Release and then runs `publish-index`.
 is higher than the latest catalog release. `auto-release-plugin` runs it on pushes to
 `main` and dispatches `release-plugin` with `bump=current` for each match.
 
+## Source archives
+
+`package_source.py` exports the plugin source tree from a git ref as the release source
+asset. It reads `sources/<id>/plugin.json` from the same ref and rejects a version or
+versionCode mismatch:
+
+```bash
+python3 tools/package_source.py \
+  --plugin dev.nextgram.betterblur \
+  --version 1.0.1 \
+  --version-code 2 \
+  --tag dev.nextgram.betterblur-v1.0.1 \
+  --output artifacts/dev.nextgram.betterblur-1.0.1-src.zip
+```
+
+The archive root is `<id>-<version>/`. `validate_catalog.py` requires
+`sources/<id>/plugin.json` to match the latest catalog release, and the entry `source`
+URL must point to `sources/<id>`.
+
 ## Index release
 
 The `publish-index` workflow runs when a GitHub release is published, or manually with
 `workflow_dispatch`:
 
-1. downloads the release `.ngp` assets;
-2. validates the catalog entries;
-3. reads each package manifest and signing certificate;
-4. writes `catalog/index.json` with SHA-256, size and fingerprint;
-5. signs the exact bytes into `catalog/index.sig`;
-6. commits both files to `main`.
+1. attaches `<id>-<version>-src.zip` to every catalog release from its tag;
+2. downloads the release `.ngp` assets;
+3. validates the catalog entries;
+4. reads each package manifest and signing certificate;
+5. writes `catalog/index.json` with SHA-256, size and fingerprint;
+6. signs the exact bytes into `catalog/index.sig`;
+7. commits both files to `main`.
 
 The private key lives only in the protected `INDEX_SIGNING_KEY` secret. The matching
 public key is compiled into the app.

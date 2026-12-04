@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
+SOURCES = ROOT / "sources"
+REPOSITORY_URL = "https://github.com/gitwelk/nextgram-plugins"
 
 ID_RE = re.compile(r"^[a-z][a-z0-9]*(\.[a-z0-9][a-z0-9_-]*)+$")
 CATEGORY_RE = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -71,6 +73,47 @@ def check_image(path, limit, errors, where):
         or (head[:4] == b"RIFF" and head[8:12] == b"WEBP")
     ):
         error(errors, where, "image must be PNG or WebP")
+
+
+def check_source(plugin_id, data, errors, where):
+    if not isinstance(plugin_id, str) or not ID_RE.fullmatch(plugin_id):
+        return
+    manifest_path = SOURCES / plugin_id / "plugin.json"
+    if not manifest_path.is_file():
+        error(errors, where, f"missing sources/{plugin_id}/plugin.json")
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        error(errors, where, f"invalid source manifest: {exc}")
+        return
+    if not isinstance(manifest, dict):
+        error(errors, where, "source manifest must be an object")
+        return
+    if manifest.get("id") != plugin_id:
+        error(errors, where, "source manifest id must match the entry id")
+    if manifest.get("name") != data.get("name"):
+        error(errors, where, "source manifest name must match the entry name")
+
+    releases = data.get("releases")
+    candidates = [
+        release
+        for release in releases or []
+        if isinstance(release, dict) and isinstance(release.get("versionCode"), int)
+    ]
+    latest = max(candidates, key=lambda release: release["versionCode"], default=None)
+    if latest is not None:
+        if manifest.get("version") != latest.get("version"):
+            error(errors, where, "source manifest version must match the latest release")
+        if manifest.get("versionCode") != latest.get("versionCode"):
+            error(errors, where, "source manifest versionCode must match the latest release")
+
+    source = data.get("source")
+    source_path = source.rstrip("/") if isinstance(source, str) else ""
+    if not source_path.startswith(REPOSITORY_URL + "/tree/") or not source_path.endswith(
+        f"/sources/{plugin_id}"
+    ):
+        error(errors, where, "source must link to sources/<id> in this repository")
 
 
 def check_entry(entry_path, errors):
@@ -199,6 +242,7 @@ def check_entry(entry_path, errors):
     releases = data.get("releases")
     if not isinstance(releases, list):
         error(errors, where, "releases must be a list")
+        check_source(plugin_id, data, errors, where)
         return plugin_id
 
     seen_codes = set()
@@ -250,6 +294,7 @@ def check_entry(entry_path, errors):
             if not isinstance(fingerprint, str) or not FINGERPRINT_RE.fullmatch(fingerprint):
                 error(errors, label, "invalid signatureFingerprint")
 
+    check_source(plugin_id, data, errors, where)
     return plugin_id
 
 

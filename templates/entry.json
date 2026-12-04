@@ -6,7 +6,7 @@
   "category": "tools",
   "tags": ["example"],
   "license": "MIT",
-  "source": "https://github.com/example/plugin",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/com.example.plugin",
   "authors": [
     {
       "name": "Example Author",

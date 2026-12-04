@@ -32,6 +32,39 @@ jobs:
       - name: Install tooling
         run: pip install cryptography jsonschema
 
+      - name: Attach source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p source-assets
+          python3 - <<'PY' > releases.txt
+          import glob
+          import json
+
+          for path in sorted(glob.glob("plugins/*/entry.json")):
+              with open(path, encoding="utf-8") as handle:
+                  entry = json.load(handle)
+              for release in entry["releases"]:
+                  print(
+                      entry["id"],
+                      release["version"],
+                      release["versionCode"],
+                      release["tag"],
+                      sep="\t",
+                  )
+          PY
+          while IFS=$'\t' read -r plugin version version_code tag; do
+            output="source-assets/$plugin-$version-src.zip"
+            python3 tools/package_source.py \
+              --plugin "$plugin" \
+              --version "$version" \
+              --version-code "$version_code" \
+              --tag "$tag" \
+              --output "$output"
+            gh release upload "$tag" "$output" --clobber
+          done < releases.txt
+
       - name: Download release assets
         env:
           GH_TOKEN: ${{ github.token }}

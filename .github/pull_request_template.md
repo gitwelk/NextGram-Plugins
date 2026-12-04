@@ -3,7 +3,7 @@
 - Plugin ID:
 - Version and versionCode:
 - Release tag and asset:
-- Source at the released commit:
+- Source directory in `sources/`:
 - License:
 - Signing key fingerprint:
 
@@ -12,10 +12,11 @@
 - [ ] `entry.json` is in `plugins/<id>/` and matches the package manifest.
 - [ ] `versionCode` is higher than the previous release.
 - [ ] The package is signed with the same key as previous releases.
+- [ ] `sources/<id>/plugin.json` matches the latest release in `entry.json`.
 - [ ] The package is attached to the release named in `entry.json`.
 - [ ] Icon and screenshots are within the limits.
 - [ ] Dangerous permissions are justified below.
-- [ ] The source link points to the released commit.
+- [ ] The `source` URL points to `sources/<id>` in this repository.
 - [ ] I did not commit keys, keystores or `.ngp` artifacts.
 
 ## Permissions and behavior

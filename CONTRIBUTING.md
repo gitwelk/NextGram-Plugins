@@ -9,7 +9,7 @@ Prepare:
 
 - a reverse-DNS plugin ID, for example `com.example.translator`;
 - a signing key and a self-signed certificate;
-- the source repository and the exact commit or tag used to build the package;
+- the complete plugin source tree and `plugin.json`;
 - an SPDX license identifier;
 - an icon and, for UI plugins, at least one screenshot;
 - a short description of every dangerous permission.
@@ -19,27 +19,31 @@ The `app.nextgram.*` namespace is reserved for official built-in plugins.
 ## Steps
 
 1. Fork the repository.
-2. Create `plugins/<id>/` using `templates/entry.json` as a template.
-3. Add `icon.png` or `icon.webp` (at most 2 MB and 1024×1024) and optional
+2. Add the complete source tree under `sources/<id>/`, including `plugin.json`.
+3. Create `plugins/<id>/` using `templates/entry.json` as a template. Point `source` to
+   `https://github.com/gitwelk/nextgram-plugins/tree/main/sources/<id>`.
+4. Add `icon.png` or `icon.webp` (at most 2 MB and 1024×1024) and optional
    screenshots (at most 6, each at most 4 MB).
-4. Build the package with `docs/plugins/tools/build-ngp.sh` or your own build.
-5. Sign with your author key. Do not use a temporary key for a public release.
-6. Put the planned tag and asset name in `entry.json`:
+5. Build the package from `sources/<id>/` with `docs/plugins/tools/build-ngp.sh` or your
+   own build.
+6. Sign with your author key. Do not use a temporary key for a public release.
+7. Put the planned tag and asset name in `entry.json`:
    - tag: `<id>-v<version>`, for example `com.example.translator-v1.2.0`;
    - asset: `<id>-<version>.ngp`, for example `com.example.translator-1.2.0.ngp`.
-7. Run `python tools/validate_catalog.py`.
-8. Open a pull request and fill in the template.
-9. After the pull request is merged, publish the GitHub Release in this repository with
-   the exact tag and asset name. Keep the `.ngp` file out of the source tree; attach it
-   to the release. The workflow downloads assets from this repository, not from the
-   author's fork.
+8. Run `python3 tools/validate_catalog.py`.
+9. Open a pull request and fill in the template.
+10. After the pull request is merged, publish the GitHub Release in this repository with
+    the exact tag and asset name. Keep the `.ngp` file out of the source tree; attach it
+    to the release. The workflow downloads assets from this repository, not from the
+    author's fork, and attaches `<id>-<version>-src.zip` built from the release tag.
 
 ## Requirements
 
 - `id`, directory name and installed plugin ID match.
-- `versionCode` increases for every release and matches `plugin.json`.
+- `versionCode` increases for every release and matches both `plugin.json` files.
+- `sources/<id>/plugin.json` matches the latest catalog release.
 - The package is signed by the same key as previous releases of the same ID.
-- `source` links to the source at the released commit.
+- `source` links to `sources/<id>` in this repository.
 - Dangerous permissions have a written justification in the pull request.
 - No native libraries, no executable downloads and no protected surfaces.
 - The package passes `NgpVerifier`: manifest, ZIP safety, limits, DEX, icon and
@@ -48,17 +52,18 @@ The `app.nextgram.*` namespace is reserved for official built-in plugins.
 ## Review
 
 CI checks the structure, schema, image limits, ID uniqueness, version consistency with
-the package manifest and the package signature. A maintainer reviews behavior,
-permissions, source and license.
+the source and package manifests, and the package signature. A maintainer reviews
+behavior, permissions, source and license.
 
 `verified: true` means "reviewed by the NextGram maintainers". It does not mean the
 plugin is safe, and it does not bypass the install warning.
 
 ## Updates
 
-A new version needs a new `entry.json` version entry, a merged pull request and a
-release with the matching tag and asset. CI rebuilds the index. The app offers the
-update only when:
+A new version needs updated `sources/<id>/plugin.json`, a new `entry.json` version
+entry, a merged pull request and a release with the matching tag and `.ngp` asset. CI
+attaches the matching source archive and rebuilds the index. The app offers the update
+only when:
 
 - the plugin ID matches;
 - `versionCode` is higher;
