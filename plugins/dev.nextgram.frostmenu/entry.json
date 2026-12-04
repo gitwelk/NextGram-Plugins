@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.frostmenu",
+  "name": "Frost Menu",
+  "summary": "Frosted message context menu with a grouped block, a floating icon pill and optional background blur.",
+  "category": "appearance",
+  "tags": ["context-menu", "blur", "glass", "chat"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.frostmenu",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#6E5EFF"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.frostmenu-v1.0.0",
+      "asset": "dev.nextgram.frostmenu-1.0.0.ngp"
+    }
+  ]
+}
