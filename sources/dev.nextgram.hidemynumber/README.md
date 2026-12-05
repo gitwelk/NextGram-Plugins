@@ -1,11 +1,13 @@
 # Hide My Number
 
-Masks the phone number shown in profiles without changing the real account number.
+Masks the phone number shown in profiles and settings without changing the real account
+number.
 
 ## Features
 
 - Replace the displayed number with any text.
-- Blur the number with a spoiler-like effect.
+- Strong blur that leaves the number unreadable, in profiles and settings.
+- Spoiler that hides the number behind an animated mask until tapped.
 - Hide the phone row completely.
 - Apply the effect to your own number, other profiles or everywhere.
 

@@ -303,8 +303,9 @@ unstable and may change between host builds.
   successful apply wins;
 - profile phone masking: `phoneDisplayMode()`, `phoneDisplayScope()`,
   `phoneDisplayReplacement()`, `setPhoneDisplay(mode, scope, replacement)` and
-  `resetPhoneDisplay()`. Modes are `PHONE_DISPLAY_REPLACE`, `PHONE_DISPLAY_BLUR` and
-  `PHONE_DISPLAY_HIDE`; scopes are `PHONE_SCOPE_OWN`, `PHONE_SCOPE_OTHERS` and
+  `resetPhoneDisplay()`. Modes are `PHONE_DISPLAY_REPLACE`, `PHONE_DISPLAY_BLUR`,
+  `PHONE_DISPLAY_SPOILER` and `PHONE_DISPLAY_HIDE`; scopes are `PHONE_SCOPE_OWN`,
+  `PHONE_SCOPE_OTHERS` and
   `PHONE_SCOPE_ALL`. Display-only, the real number is never changed.
 
 Snapshots are plain Java objects:

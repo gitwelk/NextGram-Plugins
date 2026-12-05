@@ -48,7 +48,11 @@ final class Strings {
     }
 
     static String effectBlur() {
-        return ru() ? "Размыть номер" : "Blur number";
+        return ru() ? "Сильное размытие" : "Strong blur";
+    }
+
+    static String effectSpoiler() {
+        return ru() ? "Спойлер" : "Spoiler";
     }
 
     static String effectHide() {
@@ -69,8 +73,8 @@ final class Strings {
 
     static String hint() {
         return ru()
-                ? "Настоящий номер не меняется. Маскируется только отображение в профиле. Размытие похоже на скрытый текст в сообщениях."
-                : "The real number is not changed. Only the profile display is masked. The blur behaves like hidden text in messages.";
+                ? "Настоящий номер не меняется. Маскируется только отображение в профиле и настройках. Сильное размытие делает номер нечитаемым, спойлер прячет его до нажатия."
+                : "The real number is not changed. Only the profile and settings display is masked. Strong blur makes the number unreadable; spoiler hides it until tapped.";
     }
 
     static String reset() {
@@ -82,7 +86,7 @@ final class Strings {
     }
 
     static List<String> effects() {
-        return Arrays.asList(effectReplace(), effectBlur(), effectHide());
+        return Arrays.asList(effectReplace(), effectBlur(), effectSpoiler(), effectHide());
     }
 
     static List<String> scopes() {
@@ -92,6 +96,9 @@ final class Strings {
     static String effectLabel(int code) {
         if (code == AppearanceHost.PHONE_DISPLAY_REPLACE) {
             return effectReplace();
+        }
+        if (code == AppearanceHost.PHONE_DISPLAY_SPOILER) {
+            return effectSpoiler();
         }
         if (code == AppearanceHost.PHONE_DISPLAY_HIDE) {
             return effectHide();
@@ -112,6 +119,9 @@ final class Strings {
     static int effectCode(String label) {
         if (effectReplace().equals(label)) {
             return AppearanceHost.PHONE_DISPLAY_REPLACE;
+        }
+        if (effectSpoiler().equals(label)) {
+            return AppearanceHost.PHONE_DISPLAY_SPOILER;
         }
         if (effectHide().equals(label)) {
             return AppearanceHost.PHONE_DISPLAY_HIDE;

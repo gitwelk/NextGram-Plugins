@@ -4,7 +4,8 @@ Masks the phone number shown in your profile and in other profiles without chang
 real account number.
 
 - **Replace** shows any text instead of the number.
-- **Blur** applies a spoiler-like blur to the number.
+- **Strong blur** makes the number unreadable in profiles and settings.
+- **Spoiler** hides the number behind an animated mask until tapped.
 - **Hide** removes the phone row entirely.
 - The effect can target your own number, other profiles or every profile.
 
