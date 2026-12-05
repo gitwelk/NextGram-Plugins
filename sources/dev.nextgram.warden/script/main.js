@@ -310,7 +310,7 @@
     if (!permissions.canBan && !permissions.admin) {
       return failure(env.settings.rightsText);
     }
-    if (!env.settings.adminsOnly) {
+    if (!env.settings.adminsOnly || env.message.outgoing) {
       return { ok: true };
     }
     const members = await membersOf(env);
@@ -546,8 +546,23 @@
       origin: "EVENT"
     });
   }
+  var handled = /* @__PURE__ */ new Set();
+  function firstHandling(message) {
+    const key = `${message.account}:${message.dialogId}:${message.messageId}`;
+    if (handled.has(key)) {
+      return false;
+    }
+    handled.add(key);
+    if (handled.size > 1024) {
+      const oldest = handled.values().next().value;
+      if (oldest !== void 0) {
+        handled.delete(oldest);
+      }
+    }
+    return true;
+  }
   async function handleMessage(context, message) {
-    if (message.secret || message.text === null) {
+    if (message.secret || message.text === null || !firstHandling(message)) {
       return;
     }
     const token = parseCommand(message.text);
@@ -608,7 +623,11 @@
           }
         }
       });
-      context.events.on("message_received", (event) => handleMessage(context, event.message));
+      const listener = (message) => handleMessage(context, message).catch((error) => {
+        context.logger.error("warden command failed", error);
+      });
+      context.events.on("message_received", (event) => listener(event.message));
+      context.events.on("message_sent", (event) => listener(event.message));
     }
   });
 })();

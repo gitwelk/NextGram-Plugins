@@ -278,7 +278,7 @@ async function checkGate(env: CommandEnv): Promise<Gate> {
   if (!permissions.canBan && !permissions.admin) {
     return failure(env.settings.rightsText);
   }
-  if (!env.settings.adminsOnly) {
+  if (!env.settings.adminsOnly || env.message.outgoing) {
     return { ok: true };
   }
   const members = await membersOf(env);
@@ -530,8 +530,25 @@ function reply(
   });
 }
 
+const handled = new Set<string>();
+
+function firstHandling(message: MessageSnapshot): boolean {
+  const key = `${message.account}:${message.dialogId}:${message.messageId}`;
+  if (handled.has(key)) {
+    return false;
+  }
+  handled.add(key);
+  if (handled.size > 1_024) {
+    const oldest = handled.values().next().value;
+    if (oldest !== undefined) {
+      handled.delete(oldest);
+    }
+  }
+  return true;
+}
+
 async function handleMessage(context: PluginContext, message: MessageSnapshot): Promise<void> {
-  if (message.secret || message.text === null) {
+  if (message.secret || message.text === null || !firstHandling(message)) {
     return;
   }
   const token = parseCommand(message.text);
@@ -593,6 +610,11 @@ export default definePlugin({
         }
       },
     });
-    context.events.on("message_received", (event) => handleMessage(context, event.message));
+    const listener = (message: MessageSnapshot) =>
+      handleMessage(context, message).catch((error) => {
+        context.logger.error("warden command failed", error);
+      });
+    context.events.on("message_received", (event) => listener(event.message));
+    context.events.on("message_sent", (event) => listener(event.message));
   },
 });
