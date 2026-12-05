@@ -182,6 +182,7 @@ Request only what the plugin uses. Unknown or blocked permissions reject the pac
 | `media.read` | medium | Pick files and read packaged assets |
 | `media.write` | high | Send photos, documents, voice and stickers |
 | `telegram.actions` | low | Mark read and similar account actions |
+| `privacy.control` | high | Presence, typing, read receipts, story views and outgoing send delay |
 | `internal.access` | critical | Typed unstable host facade; `java`/`hybrid` only |
 | `clipboard.write` | low | Copy text |
 | `accounts.list` | low | Account snapshots |
@@ -275,6 +276,7 @@ Available context services:
 - `contributions()`, `events()`, `interceptors()`, `services()`.
 
 `require(AppearanceHost.class)` requires `ui.appearance`.
+`require(PrivacyHost.class)` requires `privacy.control`.
 `require(ResourcesHost.class)` requires `ui.resources`.
 `require(AndroidHost.class)` comes from `nextgram-plugin-sdk-android`.
 `require(InternalHost.class)` requires `internal.access`, kind `java` or `hybrid`, and

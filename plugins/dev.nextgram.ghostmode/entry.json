@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.ghostmode",
+  "name": "Ghost Mode",
+  "summary": "Hides online presence, typing, read receipts and story views, and delays outgoing messages.",
+  "category": "privacy",
+  "tags": ["privacy", "presence", "typing", "read-receipts", "stories", "delay"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.ghostmode",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#7C5CFF"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.ghostmode-v1.0.0",
+      "asset": "dev.nextgram.ghostmode-1.0.0.ngp"
+    }
+  ]
+}
