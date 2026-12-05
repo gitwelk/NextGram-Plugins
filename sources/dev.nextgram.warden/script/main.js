@@ -264,7 +264,11 @@
     }).slice(0, 4096);
   }
   function errorMessage(error) {
-    return error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("E_TIMEOUT")) {
+      return "the host did not confirm the action in time; try again or check the chat";
+    }
+    return message;
   }
   function looksLikeDuration(value) {
     return /^\d+[a-z]+$/i.test(value);
@@ -384,34 +388,52 @@
     }
     return { ok: true, value: target };
   }
-  function muteSelection(env, args) {
-    const first = args[0];
-    if (first !== void 0) {
-      const parsed = parseDuration(first);
-      if (parsed.ok) {
-        return { ok: true, value: { target: args[1], durationMs: parsed.value } };
-      }
-      if (looksLikeDuration(first)) {
-        return failure(env.settings.durationText);
+  function splitArgs(args) {
+    let target;
+    let duration;
+    for (const arg of args) {
+      if (looksLikeDuration(arg) && duration === void 0) {
+        duration = arg;
+      } else if (target === void 0) {
+        target = arg;
       }
     }
-    return {
-      ok: true,
-      value: { target: first, durationMs: defaultMuteMs(env.settings) }
-    };
+    return { target, duration };
+  }
+  function normalizeArgs(args) {
+    const result = [];
+    for (let index = 0; index < args.length; index += 1) {
+      const value = args[index] ?? "";
+      if (value === "@" && index + 1 < args.length) {
+        result.push(`@${args[index + 1] ?? ""}`);
+        index += 1;
+      } else {
+        result.push(value);
+      }
+    }
+    return result;
+  }
+  function muteSelection(env, args) {
+    const { target, duration } = splitArgs(args);
+    if (duration !== void 0) {
+      const parsed = parseDuration(duration);
+      if (!parsed.ok) {
+        return failure(env.settings.durationText);
+      }
+      return { ok: true, value: { target, durationMs: parsed.value } };
+    }
+    return { ok: true, value: { target, durationMs: defaultMuteMs(env.settings) } };
   }
   function banSelection(env, args) {
-    const first = args[0];
-    if (first !== void 0) {
-      const parsed = parseDuration(first);
-      if (parsed.ok) {
-        return { ok: true, value: { target: args[1], durationMs: parsed.value } };
-      }
-      if (looksLikeDuration(first)) {
+    const { target, duration } = splitArgs(args);
+    if (duration !== void 0) {
+      const parsed = parseDuration(duration);
+      if (!parsed.ok) {
         return failure(env.settings.durationText);
       }
+      return { ok: true, value: { target, durationMs: parsed.value } };
     }
-    return { ok: true, value: { target: first, durationMs: 0 } };
+    return { ok: true, value: { target, durationMs: 0 } };
   }
   async function planMute(env, args) {
     const gate = await checkGate(env);
@@ -619,7 +641,7 @@
       `warden ${token.name}: message=${message.messageId} reply=${replyToMessageId} outgoing=${message.outgoing} dialog=${message.dialogId}`
     );
     const env = { message, replyToMessageId, messages, chats, admin, settings };
-    const plan = await planCommand(token.name, env, token.args);
+    const plan = await planCommand(token.name, env, normalizeArgs(token.args));
     if (!plan.ok) {
       await update(messages, message, plan.message);
       return;

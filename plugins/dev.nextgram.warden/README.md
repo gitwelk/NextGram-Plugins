@@ -14,6 +14,7 @@ The plugin edits the command message itself with the result, for example
 the admin-only switch and the enabled switch.
 
 Settings accept durations such as `30m`, `2h`, `5d` and `1w` (30 seconds to 366 days).
+A duration may come before or after the target, and `@ user` with a space works too.
 Targets are resolved from the replied message, an `@username` or a numeric user id.
 
 ## Permissions

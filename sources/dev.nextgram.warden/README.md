@@ -16,8 +16,10 @@ reply with the result.
 | `.help` | Show the command list |
 
 Durations accept `s`, `m`, `h`, `d` and `w`, for example `30m`, `2h`, `5d` or `1w`.
-The host accepts 30 seconds to 366 days. The target is chosen in this order: the
-replied message, `@username`, a numeric user id. The command sender is never a target.
+The host accepts 30 seconds to 366 days. A duration may come before or after the target,
+so `.mute 2h @user` and `.mute @user 2h` are equivalent. `@ user` with a space also
+works. The target is chosen in this order: the replied message, `@username`, a numeric
+user id. The command sender is never a target.
 
 `/` works as a prefix as well as `.`.
 
@@ -50,7 +52,7 @@ Settings: **NextGram → Settings → Plugins → Warden**.
 
 - `ui.settings` — adds the settings screen.
 - `messages.read` — reads incoming command messages and replies.
-- `messages.send` — sends the status reply.
+- `messages.send` — required by the host for message edits.
 - `messages.modify` — edits the command message with the result.
 - `messages.automation` — sends replies from a message event.
 - `chats.read` — reads dialog type and the account's admin rights.
@@ -82,11 +84,12 @@ The plugin log shows one line per command:
 warden mute: message=123 reply=122 outgoing=true dialog=-1001234567890
 ```
 
-`reply=0` means the host did not expose the replied message id. Permission errors from
-the host are written into the command message instead of failing silently.
+`reply=0` means the host did not expose the replied message id. Host errors, including
+Telegram error texts, are written into the command message instead of failing silently.
 
 ## Limitations
 
 Commands are handled only while the NextGram process is alive; a killed process does
-not replay missed commands. Secret chats are excluded. The member list used for
-`@username` resolution and sender checks is limited to the first 200 members.
+not replay missed commands. Secret chats are excluded. `@username` resolution and sender
+checks scan up to the first 1000 members. Mute and ban need a supergroup; in a basic
+group only `.kick` is available.
