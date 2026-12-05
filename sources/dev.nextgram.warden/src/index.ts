@@ -86,11 +86,11 @@ interface WardenSettings {
 
 interface CommandEnv {
   readonly message: MessageSnapshot;
+  readonly replyToMessageId: number;
   readonly messages: Messages;
   readonly chats: Chats;
   readonly admin: ChatAdmin;
   readonly settings: WardenSettings;
-  members?: readonly ChatMemberSnapshot[];
 }
 
 interface Target {
@@ -254,16 +254,60 @@ function parseTarget(value: string): { readonly userId: number } | { readonly us
   return { username: (mention[1] ?? "").toLowerCase() };
 }
 
-async function membersOf(env: CommandEnv): Promise<readonly ChatMemberSnapshot[]> {
-  if (env.members === undefined) {
-    env.members = (await env.chats.getMembers(
+async function findMember(
+  env: CommandEnv,
+  match: (member: ChatMemberSnapshot) => boolean,
+): Promise<ChatMemberSnapshot | undefined> {
+  for (let offset = 0; offset < 1_000; offset += 200) {
+    const page = (await env.chats.getMembers(
       env.message.account,
       env.message.dialogId,
       200,
-      0,
+      offset,
     )) ?? [];
+    const found = page.find(match);
+    if (found !== undefined) {
+      return found;
+    }
+    if (page.length < 200) {
+      return undefined;
+    }
   }
-  return env.members;
+  return undefined;
+}
+
+async function findMessage(env: CommandEnv, messageId: number): Promise<MessageSnapshot | undefined> {
+  if (messageId <= 0) {
+    return undefined;
+  }
+  const direct = await env.messages.getMessage(
+    env.message.account,
+    env.message.dialogId,
+    messageId,
+  );
+  if (direct != null) {
+    return direct;
+  }
+  const page = (await env.messages.getMessages(
+    env.message.account,
+    env.message.dialogId,
+    200,
+    0,
+  )) ?? [];
+  return page.find((item) => item.messageId === messageId);
+}
+
+async function resolveReplyId(messages: Messages, message: MessageSnapshot): Promise<number> {
+  const direct = message.replyToMessageId ?? 0;
+  if (direct > 0) {
+    return direct;
+  }
+  try {
+    const own = await messages.getMessage(message.account, message.dialogId, message.messageId);
+    return own?.replyToMessageId ?? 0;
+  } catch (error) {
+    return 0;
+  }
 }
 
 async function checkGate(env: CommandEnv): Promise<Gate> {
@@ -274,8 +318,7 @@ async function checkGate(env: CommandEnv): Promise<Gate> {
   if (!env.settings.adminsOnly || env.message.outgoing) {
     return { ok: true };
   }
-  const members = await membersOf(env);
-  const sender = members.find((member) => member.userId === env.message.senderId);
+  const sender = await findMember(env, (member) => member.userId === env.message.senderId);
   if (sender === undefined || (!sender.admin && !sender.creator)) {
     return failure(env.settings.adminsOnlyText);
   }
@@ -283,13 +326,8 @@ async function checkGate(env: CommandEnv): Promise<Gate> {
 }
 
 async function resolveTarget(env: CommandEnv, argument: string | undefined): Promise<Result<Target>> {
-  const replyId = env.message.replyToMessageId ?? 0;
-  if (replyId > 0) {
-    const reply = await env.messages.getMessage(
-      env.message.account,
-      env.message.dialogId,
-      replyId,
-    );
+  if (env.replyToMessageId > 0) {
+    const reply = await findMessage(env, env.replyToMessageId);
     if (reply != null && reply.senderId > 0) {
       return approvedTarget(env, { userId: reply.senderId, displayName: reply.senderName });
     }
@@ -304,8 +342,10 @@ async function resolveTarget(env: CommandEnv, argument: string | undefined): Pro
   if ("userId" in parsed) {
     return approvedTarget(env, { userId: parsed.userId, displayName: String(parsed.userId) });
   }
-  const members = await membersOf(env);
-  const found = members.find((member) => member.username.toLowerCase() === parsed.username);
+  const found = await findMember(
+    env,
+    (member) => member.username.toLowerCase() === parsed.username,
+  );
   if (found === undefined) {
     return failure(env.settings.targetText);
   }
@@ -564,7 +604,11 @@ async function handleMessage(context: PluginContext, message: MessageSnapshot): 
     await update(messages, message, HELP_TEXT);
     return;
   }
-  const env: CommandEnv = { message, messages, chats, admin, settings };
+  const replyToMessageId = await resolveReplyId(messages, message);
+  context.logger.info(
+    `warden ${token.name}: message=${message.messageId} reply=${replyToMessageId} outgoing=${message.outgoing} dialog=${message.dialogId}`,
+  );
+  const env: CommandEnv = { message, replyToMessageId, messages, chats, admin, settings };
   const plan = await planCommand(token.name, env, token.args);
   if (!plan.ok) {
     await update(messages, message, plan.message);
@@ -583,6 +627,16 @@ async function handleMessage(context: PluginContext, message: MessageSnapshot): 
   }
 }
 
+async function report(context: PluginContext, message: MessageSnapshot, error: unknown): Promise<void> {
+  context.logger.error("warden command failed", error);
+  try {
+    const messages = await context.messages();
+    await update(messages, message, render(DEFAULTS.errorText, { error: errorMessage(error) }));
+  } catch (nested) {
+    context.logger.error("warden error report failed", nested);
+  }
+}
+
 export default definePlugin({
   async onLoad(context) {
     context.contributions.addSettingsEntry({
@@ -597,9 +651,7 @@ export default definePlugin({
       },
     });
     const listener = (message: MessageSnapshot) =>
-      handleMessage(context, message).catch((error) => {
-        context.logger.error("warden command failed", error);
-      });
+      handleMessage(context, message).catch((error) => report(context, message, error));
     context.events.on("message_received", (event) => listener(event.message));
     context.events.on("message_sent", (event) => listener(event.message));
   },

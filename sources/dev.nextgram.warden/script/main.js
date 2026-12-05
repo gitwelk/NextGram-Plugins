@@ -288,16 +288,55 @@
     }
     return { username: (mention[1] ?? "").toLowerCase() };
   }
-  async function membersOf(env) {
-    if (env.members === void 0) {
-      env.members = await env.chats.getMembers(
+  async function findMember(env, match) {
+    for (let offset = 0; offset < 1e3; offset += 200) {
+      const page = await env.chats.getMembers(
         env.message.account,
         env.message.dialogId,
         200,
-        0
+        offset
       ) ?? [];
+      const found = page.find(match);
+      if (found !== void 0) {
+        return found;
+      }
+      if (page.length < 200) {
+        return void 0;
+      }
     }
-    return env.members;
+    return void 0;
+  }
+  async function findMessage(env, messageId) {
+    if (messageId <= 0) {
+      return void 0;
+    }
+    const direct = await env.messages.getMessage(
+      env.message.account,
+      env.message.dialogId,
+      messageId
+    );
+    if (direct != null) {
+      return direct;
+    }
+    const page = await env.messages.getMessages(
+      env.message.account,
+      env.message.dialogId,
+      200,
+      0
+    ) ?? [];
+    return page.find((item) => item.messageId === messageId);
+  }
+  async function resolveReplyId(messages, message) {
+    const direct = message.replyToMessageId ?? 0;
+    if (direct > 0) {
+      return direct;
+    }
+    try {
+      const own = await messages.getMessage(message.account, message.dialogId, message.messageId);
+      return own?.replyToMessageId ?? 0;
+    } catch (error) {
+      return 0;
+    }
   }
   async function checkGate(env) {
     const permissions = await env.chats.permissions(env.message.account, env.message.dialogId);
@@ -307,21 +346,15 @@
     if (!env.settings.adminsOnly || env.message.outgoing) {
       return { ok: true };
     }
-    const members = await membersOf(env);
-    const sender = members.find((member) => member.userId === env.message.senderId);
+    const sender = await findMember(env, (member) => member.userId === env.message.senderId);
     if (sender === void 0 || !sender.admin && !sender.creator) {
       return failure(env.settings.adminsOnlyText);
     }
     return { ok: true };
   }
   async function resolveTarget(env, argument) {
-    const replyId = env.message.replyToMessageId ?? 0;
-    if (replyId > 0) {
-      const reply = await env.messages.getMessage(
-        env.message.account,
-        env.message.dialogId,
-        replyId
-      );
+    if (env.replyToMessageId > 0) {
+      const reply = await findMessage(env, env.replyToMessageId);
       if (reply != null && reply.senderId > 0) {
         return approvedTarget(env, { userId: reply.senderId, displayName: reply.senderName });
       }
@@ -336,8 +369,10 @@
     if ("userId" in parsed) {
       return approvedTarget(env, { userId: parsed.userId, displayName: String(parsed.userId) });
     }
-    const members = await membersOf(env);
-    const found = members.find((member) => member.username.toLowerCase() === parsed.username);
+    const found = await findMember(
+      env,
+      (member) => member.username.toLowerCase() === parsed.username
+    );
     if (found === void 0) {
       return failure(env.settings.targetText);
     }
@@ -579,7 +614,11 @@
       await update(messages, message, HELP_TEXT);
       return;
     }
-    const env = { message, messages, chats, admin, settings };
+    const replyToMessageId = await resolveReplyId(messages, message);
+    context.logger.info(
+      `warden ${token.name}: message=${message.messageId} reply=${replyToMessageId} outgoing=${message.outgoing} dialog=${message.dialogId}`
+    );
+    const env = { message, replyToMessageId, messages, chats, admin, settings };
     const plan = await planCommand(token.name, env, token.args);
     if (!plan.ok) {
       await update(messages, message, plan.message);
@@ -597,6 +636,15 @@
       context.logger.error("warden reply edit failed", error);
     }
   }
+  async function report(context, message, error) {
+    context.logger.error("warden command failed", error);
+    try {
+      const messages = await context.messages();
+      await update(messages, message, render(DEFAULTS.errorText, { error: errorMessage(error) }));
+    } catch (nested) {
+      context.logger.error("warden error report failed", nested);
+    }
+  }
   var index_default = definePlugin({
     async onLoad(context) {
       context.contributions.addSettingsEntry({
@@ -610,9 +658,7 @@
           }
         }
       });
-      const listener = (message) => handleMessage(context, message).catch((error) => {
-        context.logger.error("warden command failed", error);
-      });
+      const listener = (message) => handleMessage(context, message).catch((error) => report(context, message, error));
       context.events.on("message_received", (event) => listener(event.message));
       context.events.on("message_sent", (event) => listener(event.message));
     }

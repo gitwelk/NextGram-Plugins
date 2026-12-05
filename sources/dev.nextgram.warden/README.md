@@ -74,6 +74,17 @@ rm -rf node_modules
 The build writes `script/main.js`. The release workflow packages it with `plugin.json`
 and `assets/`.
 
+## Troubleshooting
+
+The plugin log shows one line per command:
+
+```text
+warden mute: message=123 reply=122 outgoing=true dialog=-1001234567890
+```
+
+`reply=0` means the host did not expose the replied message id. Permission errors from
+the host are written into the command message instead of failing silently.
+
 ## Limitations
 
 Commands are handled only while the NextGram process is alive; a killed process does
