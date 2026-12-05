@@ -4,7 +4,8 @@ Privacy controls for NextGram.
 
 - **Presence status** — keep the normal Telegram behaviour, always appear offline or
   always appear online. Own profile shows the matching status.
-- **Hide typing** — do not send the `typing` and upload-progress actions.
+- **Hide typing** — do not send the `typing` and upload-progress actions. Selecting
+  **Always offline** turns this on automatically.
 - **Hide read receipts** — messages stay unread for their senders while the local
   conversation still opens and clears its unread counter.
 - **Hide story views** — read stories locally without sending read or view counters.
