@@ -8,8 +8,8 @@ English replies and a configurable default mute.
 - `.unmute`, `.ban`, `.unban`, `.kick` — the matching admin actions.
 - `.help` — the command list.
 
-The plugin sends one status message and edits it with the result, for example
-`User 123456789 muted for 1h`. Every reply template can be changed in
+The plugin edits the command message itself with the result, for example
+`User 123456789 muted for 1h`, so no extra message appears. Every reply template can be changed in
 **NextGram → Settings → Plugins → Warden**, together with the default mute duration,
 the admin-only switch and the enabled switch.
 

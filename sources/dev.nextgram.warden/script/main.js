@@ -128,7 +128,6 @@
     unbanText: "text_unban",
     kickText: "text_kick",
     errorText: "text_error",
-    workingText: "text_working",
     rightsText: "text_rights",
     adminsOnlyText: "text_admins_only",
     targetText: "text_target",
@@ -146,7 +145,6 @@
     unbanText: "User {user} unbanned",
     kickText: "User {user} kicked",
     errorText: "Error: {error}",
-    workingText: "Working…",
     rightsText: "You cannot restrict members in this chat.",
     adminsOnlyText: "Only chat admins can run commands.",
     targetText: "Reply to a message, mention a member or pass a user id.",
@@ -185,7 +183,6 @@
         }),
         textField(DEFAULTS.unbanText, { key: KEYS.unbanText, placeholder: "Unban" }),
         textField(DEFAULTS.kickText, { key: KEYS.kickText, placeholder: "Kick" }),
-        textField(DEFAULTS.workingText, { key: KEYS.workingText, placeholder: "Working message" }),
         textField(DEFAULTS.errorText, { key: KEYS.errorText, placeholder: "Error message" }),
         divider(),
         button("Reset defaults", { onPress: "reset" })
@@ -212,7 +209,6 @@
       unbanText,
       kickText,
       errorText,
-      workingText,
       rightsText,
       adminsOnlyText,
       targetText,
@@ -229,7 +225,6 @@
       readText(context, KEYS.unbanText, DEFAULTS.unbanText),
       readText(context, KEYS.kickText, DEFAULTS.kickText),
       readText(context, KEYS.errorText, DEFAULTS.errorText),
-      readText(context, KEYS.workingText, DEFAULTS.workingText),
       readText(context, KEYS.rightsText, DEFAULTS.rightsText),
       readText(context, KEYS.adminsOnlyText, DEFAULTS.adminsOnlyText),
       readText(context, KEYS.targetText, DEFAULTS.targetText),
@@ -247,7 +242,6 @@
       unbanText,
       kickText,
       errorText,
-      workingText,
       rightsText,
       adminsOnlyText,
       targetText,
@@ -301,13 +295,13 @@
         env.message.dialogId,
         200,
         0
-      );
+      ) ?? [];
     }
     return env.members;
   }
   async function checkGate(env) {
     const permissions = await env.chats.permissions(env.message.account, env.message.dialogId);
-    if (!permissions.canBan && !permissions.admin) {
+    if (!permissions || !permissions.canBan && !permissions.admin) {
       return failure(env.settings.rightsText);
     }
     if (!env.settings.adminsOnly || env.message.outgoing) {
@@ -323,13 +317,13 @@
   async function resolveTarget(env, argument) {
     const replyId = env.message.replyToMessageId ?? 0;
     if (replyId > 0) {
-      const reply2 = await env.messages.getMessage(
+      const reply = await env.messages.getMessage(
         env.message.account,
         env.message.dialogId,
         replyId
       );
-      if (reply2 !== null && reply2.senderId > 0) {
-        return approvedTarget(env, { userId: reply2.senderId, displayName: reply2.senderName });
+      if (reply != null && reply.senderId > 0) {
+        return approvedTarget(env, { userId: reply.senderId, displayName: reply.senderName });
       }
     }
     if (argument === void 0 || argument === "") {
@@ -537,13 +531,12 @@
         return failure("Unknown command.");
     }
   }
-  function reply(messages, message, value) {
-    return messages.sendText({
+  function update(messages, message, value) {
+    return messages.editText({
       account: message.account,
       dialogId: message.dialogId,
-      text: value.slice(0, 4096),
-      replyToMessageId: message.messageId,
-      origin: "EVENT"
+      messageId: message.messageId,
+      text: value.slice(0, 4096)
     });
   }
   var handled = /* @__PURE__ */ new Set();
@@ -562,7 +555,7 @@
     return true;
   }
   async function handleMessage(context, message) {
-    if (message.secret || message.text === null || !firstHandling(message)) {
+    if (message.secret || message.text == null || !firstHandling(message)) {
       return;
     }
     const token = parseCommand(message.text);
@@ -579,20 +572,19 @@
       context.chatAdmin()
     ]);
     const dialog = await chats.getDialog(message.account, message.dialogId);
-    if (dialog === null || !dialog.group) {
+    if (!dialog || !dialog.group) {
       return;
     }
     if (token.name === "help") {
-      await reply(messages, message, HELP_TEXT);
+      await update(messages, message, HELP_TEXT);
       return;
     }
     const env = { message, messages, chats, admin, settings };
     const plan = await planCommand(token.name, env, token.args);
     if (!plan.ok) {
-      await reply(messages, message, plan.message);
+      await update(messages, message, plan.message);
       return;
     }
-    const status = await reply(messages, message, settings.workingText);
     let finalText;
     try {
       finalText = await plan.run();
@@ -600,12 +592,7 @@
       finalText = render(settings.errorText, { error: errorMessage(error) });
     }
     try {
-      await messages.editText({
-        account: message.account,
-        dialogId: message.dialogId,
-        messageId: status.messageId,
-        text: finalText.slice(0, 4096)
-      });
+      await update(messages, message, finalText);
     } catch (error) {
       context.logger.error("warden reply edit failed", error);
     }

@@ -23,8 +23,8 @@ replied message, `@username`, a numeric user id. The command sender is never a t
 
 ## Replies
 
-The plugin sends one status message and then edits that same message with the final
-text. Defaults are English and can be changed in the plugin settings:
+The plugin edits the command message itself with the final text, so no extra message
+appears in the chat. Defaults are English and can be changed in the plugin settings:
 
 - `User {user} muted for {duration}`
 - `User {user} unmuted`
@@ -41,7 +41,7 @@ Placeholders: `{user}` is the numeric user id, `{name}` is the display name and
 - **Enabled** turns command handling on and off.
 - **Default mute duration** is used by `.mute` without an argument, `1h` by default.
 - **Only admins can run commands** ignores commands from regular members.
-- Reply templates and the working/error messages are editable text rows.
+- Reply templates and the error message are editable text rows.
 - **Reset defaults** removes every stored setting.
 
 Settings: **NextGram → Settings → Plugins → Warden**.
@@ -51,7 +51,7 @@ Settings: **NextGram → Settings → Plugins → Warden**.
 - `ui.settings` — adds the settings screen.
 - `messages.read` — reads incoming command messages and replies.
 - `messages.send` — sends the status reply.
-- `messages.modify` — edits the status reply.
+- `messages.modify` — edits the command message with the result.
 - `messages.automation` — sends replies from a message event.
 - `chats.read` — reads dialog type and the account's admin rights.
 - `chats.members.read` — resolves `@username` and checks that the command sender is an admin.

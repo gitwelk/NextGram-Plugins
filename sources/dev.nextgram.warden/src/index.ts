@@ -32,7 +32,6 @@ const KEYS = {
   unbanText: "text_unban",
   kickText: "text_kick",
   errorText: "text_error",
-  workingText: "text_working",
   rightsText: "text_rights",
   adminsOnlyText: "text_admins_only",
   targetText: "text_target",
@@ -51,7 +50,6 @@ const DEFAULTS = {
   unbanText: "User {user} unbanned",
   kickText: "User {user} kicked",
   errorText: "Error: {error}",
-  workingText: "Working…",
   rightsText: "You cannot restrict members in this chat.",
   adminsOnlyText: "Only chat admins can run commands.",
   targetText: "Reply to a message, mention a member or pass a user id.",
@@ -79,7 +77,6 @@ interface WardenSettings {
   readonly unbanText: string;
   readonly kickText: string;
   readonly errorText: string;
-  readonly workingText: string;
   readonly rightsText: string;
   readonly adminsOnlyText: string;
   readonly targetText: string;
@@ -135,7 +132,6 @@ function settingsScreen(): UiNode {
       }),
       textField(DEFAULTS.unbanText, { key: KEYS.unbanText, placeholder: "Unban" }),
       textField(DEFAULTS.kickText, { key: KEYS.kickText, placeholder: "Kick" }),
-      textField(DEFAULTS.workingText, { key: KEYS.workingText, placeholder: "Working message" }),
       textField(DEFAULTS.errorText, { key: KEYS.errorText, placeholder: "Error message" }),
       divider(),
       button("Reset defaults", { onPress: "reset" }),
@@ -165,7 +161,6 @@ async function loadSettings(context: PluginContext): Promise<WardenSettings> {
     unbanText,
     kickText,
     errorText,
-    workingText,
     rightsText,
     adminsOnlyText,
     targetText,
@@ -182,7 +177,6 @@ async function loadSettings(context: PluginContext): Promise<WardenSettings> {
     readText(context, KEYS.unbanText, DEFAULTS.unbanText),
     readText(context, KEYS.kickText, DEFAULTS.kickText),
     readText(context, KEYS.errorText, DEFAULTS.errorText),
-    readText(context, KEYS.workingText, DEFAULTS.workingText),
     readText(context, KEYS.rightsText, DEFAULTS.rightsText),
     readText(context, KEYS.adminsOnlyText, DEFAULTS.adminsOnlyText),
     readText(context, KEYS.targetText, DEFAULTS.targetText),
@@ -200,7 +194,6 @@ async function loadSettings(context: PluginContext): Promise<WardenSettings> {
     unbanText,
     kickText,
     errorText,
-    workingText,
     rightsText,
     adminsOnlyText,
     targetText,
@@ -263,19 +256,19 @@ function parseTarget(value: string): { readonly userId: number } | { readonly us
 
 async function membersOf(env: CommandEnv): Promise<readonly ChatMemberSnapshot[]> {
   if (env.members === undefined) {
-    env.members = await env.chats.getMembers(
+    env.members = (await env.chats.getMembers(
       env.message.account,
       env.message.dialogId,
       200,
       0,
-    );
+    )) ?? [];
   }
   return env.members;
 }
 
 async function checkGate(env: CommandEnv): Promise<Gate> {
   const permissions = await env.chats.permissions(env.message.account, env.message.dialogId);
-  if (!permissions.canBan && !permissions.admin) {
+  if (!permissions || (!permissions.canBan && !permissions.admin)) {
     return failure(env.settings.rightsText);
   }
   if (!env.settings.adminsOnly || env.message.outgoing) {
@@ -297,7 +290,7 @@ async function resolveTarget(env: CommandEnv, argument: string | undefined): Pro
       env.message.dialogId,
       replyId,
     );
-    if (reply !== null && reply.senderId > 0) {
+    if (reply != null && reply.senderId > 0) {
       return approvedTarget(env, { userId: reply.senderId, displayName: reply.senderName });
     }
   }
@@ -516,17 +509,16 @@ async function planCommand(name: string, env: CommandEnv, args: readonly string[
   }
 }
 
-function reply(
+function update(
   messages: Messages,
   message: MessageSnapshot,
   value: string,
 ): Promise<MessageSnapshot> {
-  return messages.sendText({
+  return messages.editText({
     account: message.account,
     dialogId: message.dialogId,
+    messageId: message.messageId,
     text: value.slice(0, 4_096),
-    replyToMessageId: message.messageId,
-    origin: "EVENT",
   });
 }
 
@@ -548,7 +540,7 @@ function firstHandling(message: MessageSnapshot): boolean {
 }
 
 async function handleMessage(context: PluginContext, message: MessageSnapshot): Promise<void> {
-  if (message.secret || message.text === null || !firstHandling(message)) {
+  if (message.secret || message.text == null || !firstHandling(message)) {
     return;
   }
   const token = parseCommand(message.text);
@@ -565,20 +557,19 @@ async function handleMessage(context: PluginContext, message: MessageSnapshot): 
     context.chatAdmin(),
   ]);
   const dialog = await chats.getDialog(message.account, message.dialogId);
-  if (dialog === null || !dialog.group) {
+  if (!dialog || !dialog.group) {
     return;
   }
   if (token.name === "help") {
-    await reply(messages, message, HELP_TEXT);
+    await update(messages, message, HELP_TEXT);
     return;
   }
   const env: CommandEnv = { message, messages, chats, admin, settings };
   const plan = await planCommand(token.name, env, token.args);
   if (!plan.ok) {
-    await reply(messages, message, plan.message);
+    await update(messages, message, plan.message);
     return;
   }
-  const status = await reply(messages, message, settings.workingText);
   let finalText: string;
   try {
     finalText = await plan.run();
@@ -586,12 +577,7 @@ async function handleMessage(context: PluginContext, message: MessageSnapshot): 
     finalText = render(settings.errorText, { error: errorMessage(error) });
   }
   try {
-    await messages.editText({
-      account: message.account,
-      dialogId: message.dialogId,
-      messageId: status.messageId,
-      text: finalText.slice(0, 4_096),
-    });
+    await update(messages, message, finalText);
   } catch (error) {
     context.logger.error("warden reply edit failed", error);
   }
