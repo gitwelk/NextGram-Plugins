@@ -87,7 +87,7 @@ final class Strings {
     }
 
     static String hideStoryViews() {
-        return ru() ? "Скрыть просмотры историй" : "Hide story views";
+        return ru() ? "Скрыть просмотры" : "Hide views";
     }
 
     static String hideStoryViewsHint() {
@@ -107,13 +107,13 @@ final class Strings {
     }
 
     static String delayTitle() {
-        return ru() ? "Задержка отправки, секунды (0–120)" : "Send delay in seconds (0-120)";
+        return ru() ? "Задержка отправки" : "Send delay";
     }
 
     static String delayHint() {
         return ru()
-                ? "0 — отправлять сразу. Задержка работает, пока NextGram запущен."
-                : "0 sends immediately. The delay works while NextGram is running.";
+                ? "0–120 секунд. 0 — отправлять сразу. Задержка работает, пока NextGram запущен."
+                : "0-120 seconds. 0 sends immediately. The delay works while NextGram is running.";
     }
 
     static String reset() {

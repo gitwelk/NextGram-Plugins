@@ -58,7 +58,7 @@ public final class GhostModeSettings extends AbstractSettingsScreen {
                         GhostModeState.KEY_SEND_DELAY,
                         Strings.delayTitle(),
                         0,
-                        IconRef.host("msg_mini_autodelete_timer"))
+                        IconRef.host("msg_recent"))
                 .infoRow(Strings.delayHint())
                 .section("reset", Strings.resetSection())
                 .buttonRow(
