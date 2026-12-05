@@ -25,6 +25,7 @@ final class GhostModeState {
         if (privacy == null) {
             return;
         }
+        syncTypingWithPresence();
         privacy.setPresenceMode(presenceMode());
         privacy.setHideTyping(hideTyping());
         privacy.setHideReadReceipts(hideReadReceipts());
@@ -42,9 +43,14 @@ final class GhostModeState {
                         preferences.getString(KEY_PRESENCE, Strings.presenceNormal()));
                 preferences.put(KEY_PRESENCE_CODE, mode);
                 preferences.apply();
+                syncTypingWithPresence();
                 privacy.setPresenceMode(mode);
+                privacy.setHideTyping(hideTyping());
                 break;
             case KEY_HIDE_TYPING:
+                if (!preferences.getBoolean(KEY_HIDE_TYPING, false)) {
+                    syncTypingWithPresence();
+                }
                 privacy.setHideTyping(hideTyping());
                 break;
             case KEY_HIDE_READ_RECEIPTS:
@@ -63,6 +69,14 @@ final class GhostModeState {
                 break;
             default:
                 break;
+        }
+    }
+
+    private void syncTypingWithPresence() {
+        if (presenceMode() == PrivacyHost.PRESENCE_INVISIBLE
+                && !preferences.getBoolean(KEY_HIDE_TYPING, false)) {
+            preferences.put(KEY_HIDE_TYPING, true);
+            preferences.apply();
         }
     }
 
