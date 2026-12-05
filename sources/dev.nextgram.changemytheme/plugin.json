@@ -1,0 +1,36 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.changemytheme",
+  "name": "Change My Theme",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "kind": "code",
+  "api": 1,
+  "minHost": ">=13.4.0",
+  "platforms": [
+    "android"
+  ],
+  "entrypoints": {
+    "android": "dev.nextgram.changemytheme.ChangeMyThemePlugin"
+  },
+  "description": "Advanced theme editor with hex colors, chat message colors, a custom chat wallpaper and independent wallpaper blur.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.settings",
+    "ui.appearance",
+    "ui.resources",
+    "media.read"
+  ],
+  "localization": {
+    "ru": {
+      "name": "Change My Theme",
+      "description": "Продвинутый редактор темы: hex-цвета, цвета сообщений, свои обои и отдельное размытие."
+    }
+  }
+}
