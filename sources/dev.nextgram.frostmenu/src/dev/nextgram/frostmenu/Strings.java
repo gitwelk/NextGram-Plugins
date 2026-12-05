@@ -80,13 +80,17 @@ final class Strings {
     }
 
     static String blurBackground() {
-        return ru() ? "Размывать фон" : "Blur background";
+        return ru() ? "Размывать фон чата" : "Blur chat background";
+    }
+
+    static String blurStrength() {
+        return ru() ? "Сила размытия фона" : "Background blur strength";
     }
 
     static String blurHint() {
         return ru()
-                ? "Размывает сообщения и весь экран за меню, чтобы оно сильнее выделялось."
-                : "Blurs messages and the whole screen behind the menu so it stands out.";
+                ? "Ползунок меняет размытие чата за меню и не влияет на стекло панелей."
+                : "The slider adjusts the chat behind the menu without changing the glass panels.";
     }
 
     static String reactions() {

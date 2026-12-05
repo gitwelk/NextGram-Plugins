@@ -3,11 +3,11 @@
   "formatVersion": 1,
   "id": "dev.nextgram.frostmenu",
   "name": "Frost Menu",
-  "version": "1.0.1",
-  "versionCode": 2,
+  "version": "1.0.2",
+  "versionCode": 3,
   "kind": "code",
   "api": 1,
-  "minHost": ">=13.4.0",
+  "minHost": ">=13.4.3",
   "platforms": [
     "android"
   ],
