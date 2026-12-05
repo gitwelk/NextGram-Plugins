@@ -91,5 +91,7 @@ Telegram error texts, are written into the command message instead of failing si
 
 Commands are handled only while the NextGram process is alive; a killed process does
 not replay missed commands. Secret chats are excluded. `@username` resolution and sender
-checks scan up to the first 1000 members. Mute and ban need a supergroup; in a basic
-group only `.kick` is available.
+checks scan up to the first 1000 members. Telegram supports per-member restrictions only
+in supergroups, so mute and ban upgrade a basic group to a supergroup first, exactly like
+the stock client. `.kick` works everywhere; in a basic group it can also trigger the
+upgrade.
