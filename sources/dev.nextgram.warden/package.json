@@ -1,0 +1,16 @@
+{
+  "name": "nextgram-warden",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nextgram-plugin build",
+    "pack": "nextgram-plugin pack"
+  },
+  "dependencies": {
+    "@nextgram/plugin": "^1.0.0"
+  },
+  "devDependencies": {
+    "@nextgram/cli": "^1.0.0"
+  }
+}

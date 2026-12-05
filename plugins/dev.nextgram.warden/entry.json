@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.warden",
+  "name": "Warden",
+  "summary": "Chat admin commands for mute, ban and kick with editable replies and default durations.",
+  "category": "moderation",
+  "tags": ["admin", "moderation", "mute", "ban", "kick", "commands"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.warden",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#14532D"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.warden-v1.0.0",
+      "asset": "dev.nextgram.warden-1.0.0.ngp"
+    }
+  ]
+}

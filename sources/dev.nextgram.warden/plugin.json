@@ -1,0 +1,38 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.warden",
+  "name": "Warden",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "kind": "ts",
+  "api": 1,
+  "minHost": ">=13.4.0",
+  "platforms": [
+    "android"
+  ],
+  "script": "script/main.js",
+  "description": "Chat admin commands for mute, ban and kick with editable replies and default durations.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.settings",
+    "messages.read",
+    "messages.send",
+    "messages.modify",
+    "messages.automation",
+    "chats.read",
+    "chats.members.read",
+    "chats.admin"
+  ],
+  "localization": {
+    "ru": {
+      "name": "Warden",
+      "description": "Админ-команды для мьюта, бана и кика с редактируемыми ответами и длительностью по умолчанию."
+    }
+  }
+}
