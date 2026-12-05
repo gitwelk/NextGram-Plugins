@@ -188,8 +188,10 @@ Request only what the plugin uses. Unknown or blocked permissions reject the pac
 | `accounts.list` | low | Account snapshots |
 
 `messages.background` is accepted for old packages but is inert and never grants
-automation. `ui.screens` and the critical permissions are off by default at install.
-Blocked and rejected: `secret_chats`, `passcode`, `payments`, `calls`.
+automation. `ui.screens` needs explicit consent in `Ask` and `Auto`, and critical
+permissions always need explicit confirmation. The user's global permission mode
+(`Ask`, `Auto` or `Turbo`) decides which lower-risk permissions are granted
+automatically. Blocked and rejected: `secret_chats`, `passcode`, `payments`, `calls`.
 
 Every mutating call checks the signed-in account's Telegram rights. The host never
 bypasses a server restriction. Secret chats and protected surfaces are filtered.
