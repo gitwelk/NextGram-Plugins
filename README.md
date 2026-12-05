@@ -3,20 +3,19 @@
 Plugin repository for [NextGram](https://github.com/gitwelk/NextGram). This repository
 is the default source for **NextGram Settings → Plugins → Repository**.
 
-Status: catalog scaffold and first-party release automation prepared. The structure,
-schema, index builder, signing and validation workflows are in place. Better Blur and
-Material Design 3 are ready to publish; the first releases and index are created by the
-`release-plugin` workflow after the first-party signing secrets are configured. The in-app Repository
-screen, signed index client, install flow, updates and revocations are implemented; the
-official key is pinned in the app.
+Status: catalog published. The structure, schema, index builder, signing and validation
+workflows are in place, and `catalog/index.json` with `catalog/index.sig` is committed
+with five plugins. The in-app Repository screen, signed index client, install flow,
+updates and revocations are implemented; the official key is pinned in the app. The
+first-party signing secrets still need review before the next first-party release.
 
 GitHub is transport, not trust. The app verifies a signed catalog index and every
 `.ngp` package signature. A repository entry can mark a plugin as reviewed, but it
 cannot make a package signed by another key trusted.
 
-Only `code` and `script` package kinds exist. Theme packages were removed: a code plugin
-applies a theme with `ui.appearance` and replaces screens with `ui.screens`. A package
-with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND`.
+`code`/`java`, `script`/`ts` and `hybrid` package kinds exist. Theme packages were
+removed: a code plugin applies a theme with `ui.appearance` and replaces screens with
+`ui.screens`. A package with `kind: "theme"` is rejected with `E_UNSUPPORTED_KIND`.
 
 ## What lives here
 
