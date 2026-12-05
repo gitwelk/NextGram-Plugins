@@ -35,8 +35,11 @@ final class Strings {
         return ru() ? "Эффект" : "Effect";
     }
 
-    static String scope() {
-        return ru() ? "Где скрывать" : "Where";
+    static String scope(int effectCode) {
+        if (effectCode == AppearanceHost.PHONE_DISPLAY_REPLACE) {
+            return ru() ? "Где заменять" : "Where to replace";
+        }
+        return ru() ? "Где скрывать" : "Where to hide";
     }
 
     static String replacement() {

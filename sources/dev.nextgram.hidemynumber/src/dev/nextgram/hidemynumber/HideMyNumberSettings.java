@@ -1,6 +1,7 @@
 package dev.nextgram.hidemynumber;
 
 import dev.nextgram.plugin.v1.PluginPreferences;
+import dev.nextgram.plugin.v1.host.AppearanceHost;
 import dev.nextgram.plugin.v1.ui.AbstractSettingsScreen;
 import dev.nextgram.plugin.v1.ui.SettingsContext;
 import dev.nextgram.plugin.v1.ui.SettingsSpec;
@@ -18,6 +19,9 @@ public final class HideMyNumberSettings extends AbstractSettingsScreen {
     public SettingsSpec build(SettingsContext context) {
         this.context = context;
         PluginPreferences preferences = context.preferences();
+        int effect = preferences.getInt(
+                HideMyNumberPlugin.KEY_EFFECT_CODE,
+                HideMyNumberPlugin.DEFAULT_EFFECT);
         return SettingsSpec.builder()
                 .section("privacy", Strings.section())
                 .switchRow(
@@ -27,9 +31,7 @@ public final class HideMyNumberSettings extends AbstractSettingsScreen {
                 .selectorRow(
                         HideMyNumberPlugin.KEY_EFFECT,
                         Strings.effect(),
-                        Strings.effectLabel(preferences.getInt(
-                                HideMyNumberPlugin.KEY_EFFECT_CODE,
-                                HideMyNumberPlugin.DEFAULT_EFFECT)),
+                        Strings.effectLabel(effect),
                         Strings.effects())
                 .textRow(
                         HideMyNumberPlugin.KEY_REPLACEMENT,
@@ -39,7 +41,7 @@ public final class HideMyNumberSettings extends AbstractSettingsScreen {
                                 HideMyNumberPlugin.DEFAULT_REPLACEMENT))
                 .selectorRow(
                         HideMyNumberPlugin.KEY_SCOPE,
-                        Strings.scope(),
+                        Strings.scope(effect),
                         Strings.scopeLabel(preferences.getInt(
                                 HideMyNumberPlugin.KEY_SCOPE_CODE,
                                 HideMyNumberPlugin.DEFAULT_SCOPE)),

@@ -35,6 +35,12 @@
       "versionCode": 3,
       "tag": "dev.nextgram.hidemynumber-v1.0.2",
       "asset": "dev.nextgram.hidemynumber-1.0.2.ngp"
+    },
+    {
+      "version": "1.0.3",
+      "versionCode": 4,
+      "tag": "dev.nextgram.hidemynumber-v1.0.3",
+      "asset": "dev.nextgram.hidemynumber-1.0.3.ngp"
     }
   ]
 }
