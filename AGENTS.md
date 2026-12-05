@@ -159,7 +159,7 @@ Request only what the plugin uses. Unknown or blocked permissions reject the pac
 | Permission | Risk | Unlocks |
 | --- | --- | --- |
 | `ui.settings` | low | Settings entry |
-| `ui.appearance` | low | Blur, avatar shape, theme colors |
+| `ui.appearance` | low | Blur, avatar shape, profile phone masking, theme colors |
 | `ui.resources` | high | Fonts, sounds, wallpaper, icons, haptics, motion, chrome |
 | `ui.strings` | high | Allowlisted string overrides |
 | `ui.chat` | medium | Message actions, chat toolbar actions, chat slots |
@@ -298,7 +298,12 @@ unstable and may change between host builds.
   Limits: 256 entries per map, 128-character keys;
 - palette compatibility: `applyPalette(AppearancePalette)`, `resetPalette()`,
   `hasPalette()` are wrappers over the same appearance runtime. The most recent
-  successful apply wins.
+  successful apply wins;
+- profile phone masking: `phoneDisplayMode()`, `phoneDisplayScope()`,
+  `phoneDisplayReplacement()`, `setPhoneDisplay(mode, scope, replacement)` and
+  `resetPhoneDisplay()`. Modes are `PHONE_DISPLAY_REPLACE`, `PHONE_DISPLAY_BLUR` and
+  `PHONE_DISPLAY_HIDE`; scopes are `PHONE_SCOPE_OWN`, `PHONE_SCOPE_OTHERS` and
+  `PHONE_SCOPE_ALL`. Display-only, the real number is never changed.
 
 Snapshots are plain Java objects:
 

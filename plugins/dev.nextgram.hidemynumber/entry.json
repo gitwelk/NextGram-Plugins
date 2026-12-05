@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.hidemynumber",
+  "name": "Hide My Number",
+  "summary": "Masks the phone number in your profile with replace, blur or hide effects.",
+  "category": "privacy",
+  "tags": ["phone", "privacy", "profile", "blur"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.hidemynumber",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#5A8CFF"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.hidemynumber-v1.0.0",
+      "asset": "dev.nextgram.hidemynumber-1.0.0.ngp"
+    }
+  ]
+}
