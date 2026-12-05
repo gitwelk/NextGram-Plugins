@@ -16,8 +16,11 @@ final class Strings {
         return "Hide My Number";
     }
 
-    static String subtitle() {
-        return ru() ? "Маскировка номера в профиле" : "Masks the profile phone number";
+    static String state(boolean enabled) {
+        if (enabled) {
+            return ru() ? "Вкл" : "On";
+        }
+        return ru() ? "Выкл" : "Off";
     }
 
     static String section() {

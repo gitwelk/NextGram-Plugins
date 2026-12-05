@@ -3,6 +3,7 @@ package dev.nextgram.hidemynumber;
 import dev.nextgram.plugin.v1.AbstractNextGramPlugin;
 import dev.nextgram.plugin.v1.PluginContext;
 import dev.nextgram.plugin.v1.PluginPreferences;
+import dev.nextgram.plugin.v1.Registration;
 import dev.nextgram.plugin.v1.host.AppearanceHost;
 import dev.nextgram.plugin.v1.ui.IconRef;
 import dev.nextgram.plugin.v1.ui.LocalizedText;
@@ -22,13 +23,23 @@ public final class HideMyNumberPlugin extends AbstractNextGramPlugin {
     static final int DEFAULT_SCOPE = AppearanceHost.PHONE_SCOPE_OWN;
     static final String DEFAULT_REPLACEMENT = "+1 555 0100";
 
+    private static Registration settingsRegistration;
+
     @Override
     public void onLoad(PluginContext context) {
         apply(context);
-        context.contributions().addSettingsEntry(
+        registerSettingsEntry(context);
+    }
+
+    static void registerSettingsEntry(PluginContext context) {
+        if (settingsRegistration != null) {
+            settingsRegistration.close();
+        }
+        boolean enabled = context.storage().global().getBoolean(KEY_ENABLED, DEFAULT_ENABLED);
+        settingsRegistration = context.contributions().addSettingsEntry(
                 SettingsEntry.builder("hide-my-number")
                         .title(LocalizedText.of(Strings.title()))
-                        .subtitle(LocalizedText.of(Strings.subtitle()))
+                        .subtitle(LocalizedText.of(Strings.state(enabled)))
                         .icon(IconRef.asset("assets/icon.png"))
                         .screen(HideMyNumberSettings::new)
                         .build()

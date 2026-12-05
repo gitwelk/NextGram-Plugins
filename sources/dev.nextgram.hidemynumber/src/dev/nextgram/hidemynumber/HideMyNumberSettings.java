@@ -65,6 +65,7 @@ public final class HideMyNumberSettings extends AbstractSettingsScreen {
             preferences.apply();
         }
         HideMyNumberPlugin.apply(context.plugin());
+        HideMyNumberPlugin.registerSettingsEntry(context.plugin());
     }
 
     private static void reset(SettingsContext settings) {
@@ -77,6 +78,7 @@ public final class HideMyNumberSettings extends AbstractSettingsScreen {
         preferences.remove(HideMyNumberPlugin.KEY_SCOPE);
         preferences.apply();
         HideMyNumberPlugin.apply(settings.plugin());
+        HideMyNumberPlugin.registerSettingsEntry(settings.plugin());
         settings.ui().showBulletin(Strings.resetDone());
     }
 }
