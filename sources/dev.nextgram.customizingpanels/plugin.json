@@ -1,0 +1,29 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.customizingpanels",
+  "name": "Customizing Panels",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "kind": "code",
+  "api": 1,
+  "minHost": ">=13.4.4",
+  "platforms": ["android"],
+  "entrypoints": {
+    "android": "dev.nextgram.customizingpanels.CustomizingPanelsPlugin"
+  },
+  "description": "Customize the size, placement, style and selection gesture of the bottom navigation bar.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": ["ui.settings", "ui.appearance"],
+  "localization": {
+    "ru": {
+      "name": "Customizing Panels",
+      "description": "Размеры, положение, стиль и управление индикатором нижней панели."
+    }
+  }
+}

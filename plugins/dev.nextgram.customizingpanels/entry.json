@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.customizingpanels",
+  "name": "Customizing Panels",
+  "summary": "Resize and dock the bottom navigation bar, drag its selection pill, and switch between Liquid Glass and Material Design 3.",
+  "category": "appearance",
+  "tags": ["navigation", "liquid-glass", "material-design"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.customizingpanels",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#6750A4"
+  },
+  "releases": []
+}
