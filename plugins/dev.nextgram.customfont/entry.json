@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.customfont",
+  "name": "Custom Font",
+  "summary": "Load a TTF, OTF or TTC font from a file, apply it across the app and switch back to the system font.",
+  "category": "appearance",
+  "tags": ["font", "typography", "ttf", "otf", "custom"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.customfont",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#2C7C93"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.customfont-v1.0.0",
+      "asset": "dev.nextgram.customfont-1.0.0.ngp"
+    }
+  ]
+}

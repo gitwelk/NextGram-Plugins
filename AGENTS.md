@@ -44,7 +44,7 @@ and produce `plugins/<id>/entry.json`, an icon and optional screenshots in this
 repository. Release automation attaches `<id>-<version>-src.zip` built from that
 source. Never commit a `.ngp`, a keystore or a private key here.
 
-Target host: NextGram Android 13.4.0, SDK API `1`, `minSdk 23`, `compileSdk 36`.
+Target host: NextGram Android 13.4.4, SDK API `1`, `minSdk 23`, `compileSdk 36`.
 
 ## 2. Non-negotiable rules
 
@@ -280,6 +280,9 @@ Available context services:
 `require(AppearanceHost.class)` requires `ui.appearance`.
 `require(PrivacyHost.class)` requires `privacy.control`.
 `require(ResourcesHost.class)` requires `ui.resources`.
+`require(WallpaperHost.class)` and `require(FontHost.class)` require `ui.resources`;
+`FontHost` imports a user-picked TTF/OTF/TTC up to 8 MB, stores it, applies it to every
+font role, restores it on the next start and clears it.
 `require(AndroidHost.class)` comes from `nextgram-plugin-sdk-android`.
 `require(InternalHost.class)` requires `internal.access`, kind `java` or `hybrid`, and
 the kernel switch. Use it only when the public API cannot express the task; it is
@@ -517,6 +520,10 @@ unavailable. The call limit is 5 s.
   font 8 MB each/8 files, sound 5 MB/16 files/60 s, wallpaper 10 MB/4096x4096, icon
   1 MB/512x512/128, string 2,000 chars/200, 32 MB copied assets total. Apply is atomic;
   a failed apply changes nothing.
+- `ui.resources` also unlocks `require(FontHost.class)` for a user-picked font file:
+  `applyFromUri(uri)`, `restore()`, `clear()` and `hasStoredFont()`. The host validates
+  the `sfnt`/`OTTO`/`true`/`ttcf` magic, stores the file privately, applies it to every
+  font role and deletes it on `clear`.
 - `messages.automation` unlocks `ctx.automation()`. Automation is off until the user
   enables the global switch and the per-plugin toggle. Destructive actions need a
   one-time confirmation. Rules run only while the app process is alive in v1.
