@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.calculator",
+  "name": "Calculator",
+  "summary": "Inline calculator for sent messages: .calc 2+2 becomes answer: 4.",
+  "category": "tools",
+  "tags": ["calculator", "math", "commands"],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.calculator",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#F97316"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.calculator-v1.0.0",
+      "asset": "dev.nextgram.calculator-1.0.0.ngp"
+    }
+  ]
+}
