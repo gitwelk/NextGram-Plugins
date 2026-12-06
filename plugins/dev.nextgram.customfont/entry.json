@@ -4,7 +4,13 @@
   "name": "Custom Font",
   "summary": "Load a TTF, OTF or TTC font from a file, apply it across the app and switch back to the system font.",
   "category": "appearance",
-  "tags": ["font", "typography", "ttf", "otf", "custom"],
+  "tags": [
+    "font",
+    "typography",
+    "ttf",
+    "otf",
+    "custom"
+  ],
   "license": "GPL-3.0-or-later",
   "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.customfont",
   "authors": [
@@ -17,5 +23,12 @@
   "presentation": {
     "accent": "#2C7C93"
   },
-  "releases": []
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.customfont-v1.0.0",
+      "asset": "dev.nextgram.customfont-1.0.0.ngp"
+    }
+  ]
 }
