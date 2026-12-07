@@ -146,3 +146,12 @@ catalog submission, and the mistakes that make the installer reject a package.
 
 Each plugin keeps the license declared in its `entry.json` and in the package. The
 repository tooling and metadata follow the NextGram project license.
+
+The official catalog accepts open-source plugins only: the `license` field must be an
+OSI-approved SPDX identifier whose terms are compatible with distribution in this
+repository. Closed-source plugins are not accepted here; their authors may distribute
+them outside the catalog, for example as `.ngp` files in a Telegram channel. A plugin
+that uses only the NextGram public plugin API may be proprietary under the plugin-linking
+exception in the app repository (`NextGram-android/LICENSE-EXCEPTION`). A plugin that
+copies app code or reaches into app internals outside that API remains subject to the
+GPL.

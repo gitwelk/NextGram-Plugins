@@ -10,11 +10,18 @@ Prepare:
 - a reverse-DNS plugin ID, for example `com.example.translator`;
 - a signing key and a self-signed certificate;
 - the complete plugin source tree and `plugin.json`;
-- an SPDX license identifier;
+- an OSI-approved open-source SPDX license identifier;
 - an icon and, for UI plugins, at least one screenshot;
 - a short description of every dangerous permission.
 
 The `app.nextgram.*` namespace is reserved for official built-in plugins.
+
+The official catalog is for open-source plugins. A closed-source plugin is not accepted
+here; its author may distribute it outside the catalog, for example as a signed `.ngp`
+file in a Telegram channel. A plugin that uses only the NextGram public plugin API may be
+proprietary under the plugin-linking exception in the app repository. A plugin that
+copies app code or reaches into app internals outside that API remains subject to the
+GPL.
 
 ## Steps
 
