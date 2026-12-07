@@ -171,6 +171,7 @@ Request only what the plugin uses. Unknown or blocked permissions reject the pac
 | `messages.modify` | high | Edit and delete |
 | `messages.react` | medium | Add and remove reactions |
 | `messages.automation` | critical | Background automation rules |
+| `messages.deleted` | high | Deleted-message vault through `DeletedMessagesHost` |
 | `chats.read` | medium | Dialog snapshots and permissions |
 | `chats.members.read` | high | Member lists |
 | `chats.join` | medium | Join and leave public chats |
@@ -279,6 +280,8 @@ Available context services:
 
 `require(AppearanceHost.class)` requires `ui.appearance`.
 `require(PrivacyHost.class)` requires `privacy.control`.
+`require(DeletedMessagesHost.class)` requires `messages.deleted` and exposes the retained
+deleted-message vault with its style, retention, listing and clearing calls.
 `require(ResourcesHost.class)` requires `ui.resources`.
 `require(WallpaperHost.class)` and `require(FontHost.class)` require `ui.resources`;
 `FontHost` imports a user-picked TTF/OTF/TTC up to 8 MB, stores it, applies it to every
