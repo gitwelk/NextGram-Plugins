@@ -172,6 +172,7 @@ Request only what the plugin uses. Unknown or blocked permissions reject the pac
 | `messages.react` | medium | Add and remove reactions |
 | `messages.automation` | critical | Background automation rules |
 | `messages.deleted` | high | Deleted-message vault through `DeletedMessagesHost` |
+| `protected.content` | critical | Save protected media and copy messages from chats that restrict saving and forwarding |
 | `chats.read` | medium | Dialog snapshots and permissions |
 | `chats.members.read` | high | Member lists |
 | `chats.join` | medium | Join and leave public chats |
@@ -196,6 +197,9 @@ automatically. Blocked and rejected: `secret_chats`, `passcode`, `payments`, `ca
 
 Every mutating call checks the signed-in account's Telegram rights. The host never
 bypasses a server restriction. Secret chats and protected surfaces are filtered.
+`protected.content` is the single documented exception to the client-side saving and
+forwarding block: it is critical, off by default, excludes secret chats and copies only
+media the account can already view; the server can still reject the send.
 
 ## 5. Code API
 
@@ -282,6 +286,9 @@ Available context services:
 `require(PrivacyHost.class)` requires `privacy.control`.
 `require(DeletedMessagesHost.class)` requires `messages.deleted` and exposes the retained
 deleted-message vault with its style, retention, listing and clearing calls.
+`require(ProtectedContentHost.class)` requires `protected.content` and exposes
+`isProtected`, `isProtectedMessage`, `saveMedia` and `copyMessages` for chats that
+restrict saving and forwarding.
 `require(ResourcesHost.class)` requires `ui.resources`.
 `require(WallpaperHost.class)` and `require(FontHost.class)` require `ui.resources`;
 `FontHost` imports a user-picked TTF/OTF/TTC up to 8 MB, stores it, applies it to every

@@ -1,0 +1,38 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.sesame",
+  "name": "Sesame",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "kind": "code",
+  "api": 1,
+  "minHost": ">=13.4.6",
+  "platforms": [
+    "android"
+  ],
+  "entrypoints": {
+    "android": "dev.nextgram.sesame.SesamePlugin"
+  },
+  "description": "Saves media and copies messages from chats that restrict saving and forwarding.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.settings",
+    "ui.chat",
+    "messages.read",
+    "messages.send",
+    "chats.read",
+    "protected.content"
+  ],
+  "localization": {
+    "ru": {
+      "name": "Sesame",
+      "description": "Сохраняет медиа и копирует сообщения из чатов с запретом сохранения и пересылки."
+    }
+  }
+}
