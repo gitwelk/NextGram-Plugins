@@ -57,7 +57,7 @@ exactly the code that produced the package.
 
 ## Release a first-party plugin
 
-Only `dev.nextgram.*` plugins use the first-party key. Releases run in one of two ways:
+Only `dev.nextgram.*` plugins use the first-party key. Choose one of three release methods:
 
 - **Automatic:** raise `versionCode` in `sources/<id>/plugin.json` and merge it to
   `main`. `auto-release-plugin` detects the unreleased version and dispatches the
