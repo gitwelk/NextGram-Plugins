@@ -44,7 +44,7 @@ and produce `plugins/<id>/entry.json`, an icon and optional screenshots in this
 repository. Release automation attaches `<id>-<version>-src.zip` built from that
 source. Never commit a `.ngp`, a keystore or a private key here.
 
-Target host: NextGram Android 13.4.4, SDK API `1`, `minSdk 23`, `compileSdk 36`.
+Target host: NextGram Android 13.4.6, SDK API `1`, `minSdk 23`, `compileSdk 36`.
 
 ## 2. Non-negotiable rules
 
@@ -145,49 +145,68 @@ Rules that are easy to miss:
 - `homepage`, `source` and `support` must start with `https://`.
 - `update` is accepted but ignored. The catalog index is the update source.
 - `localization` is validated but the manager does not display it yet.
-- `i18n/<locale>.json` is accepted in the package, but the host does not resolve those
-  strings yet. Use plain `LocalizedText.of(...)` text.
+- `i18n/<locale>.json` (with optional `i18n/default.json`) is resolved by the host for
+  `@key` strings in declarative UI (screens, slots and overlays; `@@` escapes a literal
+  `@`). It is not resolved for `LocalizedText.of(...)` in Java settings/actions yet; use
+  plain text there.
 - `dependencies` and `conflicts` are enforced at install. A required dependency must be
-  installed, enabled and inside its semver range; a conflict with an installed plugin
-  blocks installation. `provides` is metadata only.
+  installed and enabled, matching its optional exact semver `minVersion`/`maxVersion`
+  bounds (not a semver range string); a conflict with an installed plugin blocks
+  installation. `provides` is metadata only.
 - JSON duplicate keys are rejected. Unknown fields are ignored.
 
 ### Permissions
 
 Request only what the plugin uses. Unknown or blocked permissions reject the package.
 
-| Permission | Risk | Unlocks |
-| --- | --- | --- |
-| `ui.settings` | low | Settings entry |
-| `ui.appearance` | low | Blur, avatar shape, profile phone masking, theme colors |
-| `ui.resources` | high | Fonts, sounds, wallpaper, icons, haptics, motion, chrome |
-| `ui.strings` | high | Allowlisted string overrides |
-| `ui.chat` | medium | Message actions, chat toolbar actions, chat slots |
-| `ui.chatlist` | medium | Chat list slots |
-| `ui.screens` | high | Replace a catalogue screen |
-| `ui.custom_screens` | low | Open a plugin-owned full-screen view |
-| `messages.read` | high | Message text, snapshots and events |
-| `messages.send` | high | Send text and media, outgoing interceptor |
-| `messages.modify` | high | Edit and delete |
-| `messages.react` | medium | Add and remove reactions |
-| `messages.automation` | critical | Background automation rules |
-| `messages.deleted` | high | Deleted-message vault through `DeletedMessagesHost` |
-| `protected.content` | critical | Save protected media and copy messages from chats that restrict saving and forwarding |
-| `chats.read` | medium | Dialog snapshots and permissions |
-| `chats.members.read` | high | Member lists |
-| `chats.join` | medium | Join and leave public chats |
-| `chats.create` | high | Create groups and channels |
-| `chats.admin` | critical | Ban, mute, promote, pin, edit info, delete for all |
-| `notifications.read` | medium | Notification snapshots |
-| `notifications.manage` | high | Cancel, update and intercept notifications |
-| `network` | medium | HTTPS HTTP client |
-| `media.read` | medium | Pick files and read packaged assets |
-| `media.write` | high | Send photos, documents, voice and stickers |
-| `telegram.actions` | low | Mark read and similar account actions |
-| `privacy.control` | high | Presence, typing, read receipts, story views and outgoing send delay |
-| `internal.access` | critical | Typed unstable host facade; `java`/`hybrid` only |
-| `clipboard.write` | low | Copy text |
-| `accounts.list` | low | Account snapshots |
+| Permission | Risk | `minHost` | Unlocks |
+| --- | --- | --- | --- |
+| `ui.settings` | low | no | Settings entry and settings slots |
+| `ui.appearance` | low | no | Blur, avatar shape, main navigation style, profile phone masking, theme colors |
+| `ui.resources` | high | yes | Fonts, sounds, wallpaper, icons, haptics, motion, chrome |
+| `ui.strings` | high | yes | Allowlisted string overrides |
+| `ui.chat` | medium | no | Message actions, chat toolbar actions, message menu provider, chat slots |
+| `ui.chatlist` | medium | no | Chat list slots |
+| `ui.profile` | medium | no | Profile header slot |
+| `ui.drawer` | low | no | Reserved drawer UI contribution permission |
+| `ui.composer` | medium | no | Composer UI contribution permission |
+| `ui.screens` | high | no | Replace a catalogue screen and main navigation slots |
+| `ui.overlay` | high | yes | Floating overlay layer (`AndroidHost.overlay()`) |
+| `ui.custom_screens` | low | no | Open a plugin-owned full-screen view |
+| `messages.read` | high | no | Message text, snapshots and events |
+| `messages.send` | high | no | Send text and media, outgoing interceptor |
+| `messages.modify` | high | no | Edit and delete |
+| `messages.react` | medium | yes | Add and remove reactions |
+| `messages.automation` | critical | yes | Background automation rules |
+| `messages.deleted` | high | yes | Deleted-message vault through `DeletedMessagesHost` |
+| `protected.content` | critical | yes | Save protected media and copy messages from chats that restrict saving and forwarding |
+| `chats.read` | medium | no | Dialog snapshots, permissions and chat open/close/title events |
+| `chats.members.read` | high | yes | Member lists and member/admin change events |
+| `chats.join` | medium | yes | Join and leave public chats |
+| `chats.create` | high | yes | Create groups and channels |
+| `chats.admin` | critical | yes | Ban, mute, promote, pin, edit info, delete for all |
+| `users.read` | medium | no | User snapshots and `PROFILE`/`CONTACTS` screen contexts |
+| `contacts.read` | high | no | Device contacts integration (`integrations().contacts()`) |
+| `notifications.read` | high | no | Notification snapshots and notification events |
+| `notifications.manage` | medium | no | Cancel, update and intercept notifications |
+| `network` | medium | no | HTTPS HTTP and WebSocket clients |
+| `media.read` | high | no | Pick files and read packaged assets |
+| `media.write` | high | no | Send photos, documents, voice and stickers |
+| `media.playback` | low | yes | Media playback |
+| `media.record` | high | yes | Voice recording |
+| `media.camera` | high | yes | Camera photo capture |
+| `media.tts` | low | yes | Text-to-speech |
+| `telegram.actions` | high | no | Mark read and similar account actions |
+| `privacy.control` | high | yes | Presence, typing, read receipts, story views and outgoing send delay |
+| `internal.access` | critical | yes | Typed unstable host facade; `java`/`hybrid` only |
+| `clipboard.read` | high | yes | Read clipboard text |
+| `clipboard.write` | low | yes | Copy text to clipboard |
+| `location` | high | yes | Device location integration |
+| `files.read` | low | yes | Read files in plugin sandbox |
+| `files.write` | high | yes | Write files in plugin sandbox |
+| `background` | medium | no | Background work permission |
+| `accounts.list` | low | no | Account snapshots |
+| `accounts.switch` | medium | no | Account switching (reserved; not implemented in host yet) |
 
 `messages.background` is accepted for old packages but is inert and never grants
 automation. `ui.screens` needs explicit consent in `Ask` and `Auto`, and critical
@@ -279,8 +298,13 @@ Available context services:
 - `info()`, `host()`, `storage()`, `scheduler()`, `logger()`, `ui()`, `permissions()`;
 - `accounts()`, `chats()`, `messages()` with read, send, edit, delete, forward and
   reaction methods;
-- `chatAdmin()`, `automation()`, `http()`, `media()`, `notifications()`;
+- `chatAdmin()`, `automation()`, `http()`, `media()`, `notifications()`, `files()`,
+  `integrations()`;
 - `contributions()`, `events()`, `interceptors()`, `services()`.
+
+Note: `notifications()` is wired to an empty store in this host build (`list()` returns
+empty, `cancel()`/`update()` are no-ops). Notification interception via
+`interceptors().addNotificationInterceptor(...)` is wired.
 
 `require(AppearanceHost.class)` requires `ui.appearance`.
 `require(PrivacyHost.class)` requires `privacy.control`.
@@ -316,11 +340,13 @@ unstable and may change between host builds.
 - palette compatibility: `applyPalette(AppearancePalette)`, `resetPalette()`,
   `hasPalette()` are wrappers over the same appearance runtime. The most recent
   successful apply wins;
+- main navigation style: `mainNavigation()`, `setMainNavigation(MainNavigationStyle)` and
+  `resetMainNavigation()`;
 - profile phone masking: `phoneDisplayMode()`, `phoneDisplayScope()`,
   `phoneDisplayReplacement()`, `setPhoneDisplay(mode, scope, replacement)` and
-  `resetPhoneDisplay()`. Modes are `PHONE_DISPLAY_REPLACE`, `PHONE_DISPLAY_BLUR`,
-  `PHONE_DISPLAY_SPOILER` and `PHONE_DISPLAY_HIDE`; scopes are `PHONE_SCOPE_OWN`,
-  `PHONE_SCOPE_OTHERS` and
+  `resetPhoneDisplay()`. Modes are `PHONE_DISPLAY_DEFAULT`, `PHONE_DISPLAY_REPLACE`,
+  `PHONE_DISPLAY_BLUR`, `PHONE_DISPLAY_SPOILER` and `PHONE_DISPLAY_HIDE`; scopes are
+  `PHONE_SCOPE_OWN`, `PHONE_SCOPE_OTHERS` and
   `PHONE_SCOPE_ALL`. Display-only, the real number is never changed.
 
 Snapshots are plain Java objects:
@@ -347,8 +373,16 @@ Contributions:
 Events:
 
 - `AppLifecycleEvent`, `AccountEvent`, `ChatOpenedEvent`, `ChatClosedEvent`,
-  `MessageEvent`, `MessageSendFailedEvent`, `ThemeChangedEvent`, `PluginStateEvent`.
-- `subscribe(MessageEvent.class, ...)` requires `messages.read`.
+  `ChatTitleChangedEvent`, `ChatMemberEvent`, `ChatAdminChangedEvent`, `MessageEvent`,
+  `MessageSendFailedEvent`, `MessageReactionEvent`, `MessagePinnedEvent`,
+  `MessageReadEvent`, `NotificationEvent`, `ResourceChangedEvent`, `AutomationEvent`,
+  `ThemeChangedEvent`, `PluginStateEvent`.
+- Required permissions: `messages.read` for `MessageEvent`, `MessageReactionEvent`,
+  `MessagePinnedEvent` and `MessageReadEvent`; `chats.read` for `ChatOpenedEvent`,
+  `ChatClosedEvent` and `ChatTitleChangedEvent`; `chats.members.read` for
+  `ChatMemberEvent` and `ChatAdminChangedEvent`; `ui.resources` for
+  `ResourceChangedEvent`; `messages.automation` for `AutomationEvent`;
+  `notifications.read` for `NotificationEvent`.
 - Listeners run on the plugin's serial background executor. Use
   `scheduler().runOnMain(...)` before touching UI.
 - Events are read-only. Secret chats are filtered out.
@@ -382,10 +416,11 @@ Threading and budgets:
 - UI calls off the main thread throw `WrongThreadException`.
 - Do not log message contents, phone numbers or tokens. Log tag is `ngp/<plugin-id>`.
 
-Not available in this release: contacts, account switching, calls, payments,
-secret-chat access, arbitrary WebView or HTML screens, native `.so` plugins and the test
-SDK. Do not work around missing APIs with reflection or `org.telegram.*` imports unless
-the package is `java`/`hybrid` and the task explicitly needs the internal facade.
+Not available in this release: account switching, calls, payments, secret-chat access,
+arbitrary WebView or HTML screens, native `.so` plugins, a populated `Notifications`
+store, and the test SDK. Do not work around missing APIs with reflection or
+`org.telegram.*` imports unless the package is `java`/`hybrid` and the task explicitly
+needs the internal facade.
 
 ## 6. Appearance and screen replacement
 
@@ -471,18 +506,26 @@ cd nextgram-plugin-ts
 pnpm install
 pnpm --filter @nextgram/cli build
 node packages/cli/dist/index.js build path/to/my-plugin
-node packages/cli/dist/index.js pack path/to/my-plugin out/my-plugin-1.0.0.ngp
+node packages/cli/dist/index.js pack path/to/my-plugin --out out/my-plugin-1.0.0.ngp --key key.pem --cert cert.pem
 ```
 
-The bundle is a single IIFE that assigns `globalThis.__ngp_plugin__`. No CommonJS, no
-runtime ESM import, no `node:*`, no `fetch`, no `eval` escape. The host provides
-`ctx.storage`, `ctx.ui`, `ctx.screens`, `ctx.messages()`, `ctx.chats()`,
-`ctx.chatAdmin()`, `ctx.automation()`, `ctx.http()`, `ctx.media()`,
-`ctx.notifications()`, `ctx.resources` and `ctx.native.call`.
+Pass `--unsigned` instead of `--key`/`--cert` for developer-mode testing.
 
-`ctx.appearance` exposes `avatarShape()`, `setAvatarShape(value)` and
-`resetAvatarShape()`. Shape values come from the `AvatarShape` constants in
-`@nextgram/plugin`, including the Material Design 3 corner scale and expressive shapes.
+The bundle is a single IIFE that assigns `globalThis.__ngp_plugin__`. No CommonJS, no
+runtime ESM import, no `node:*`, no `fetch`, no `eval` escape. On `ctx`:
+
+- readonly properties: `api`, `plugin`, `storage`, `scheduler`, `logger`,
+  `contributions`, `navigation`, `ui`, `screens`, `overlays`, `appearance`, `resources`,
+  `permissions`, `events`, `interceptors`, `http`, `media`, `notifications`, `files`,
+  `clipboard`, `location`, `contacts`, `webSockets`, `native` (`ctx.native.call`);
+- async methods: `messages()`, `chats()`, `chatAdmin()`, `automation()`;
+- host extension lookup: `require(token)`.
+
+`ctx.appearance` exposes `avatarShape()`, `setAvatarShape(value)`, `resetAvatarShape()`,
+`mainNavigation()`, `setMainNavigation(style)`, `resetMainNavigation()`, `theme()`,
+`subscribe(listener)`, `apply(spec)`, `reset()` and `state()`. Shape values come from
+the `AvatarShape` constants in `@nextgram/plugin`, including the Material Design 3
+corner scale and expressive shapes.
 
 Declarative nodes are plain objects from `@nextgram/plugin`:
 
@@ -550,9 +593,11 @@ From the NextGram repository root:
 docs/plugins/tools/build-ngp.sh path/to/my-plugin out/my-plugin-1.0.0.ngp
 ```
 
-- The shell builder compiles Java sources only.
-- TypeScript, hybrid and CLI packaging use `@nextgram/cli`; see section 6.3.
-- The builder uses the newest Android build-tools and `platforms/android-36/android.jar`.
+- The shell builder handles `code`, `java`, `hybrid`, `script` and `ts` (for `script`,
+  `ts` and `hybrid`, build `script/main.js` first with `@nextgram/cli`).
+- TypeScript bundling and CLI packaging use `@nextgram/cli`; see section 6.3.
+- The builder uses the newest Android build-tools and `platforms/android-36/android.jar`,
+  and includes `nextgram-plugin-sdk-internal` on the classpath when compiled.
 - Without `NGP_KEYSTORE` it creates a temporary development key under the source
   directory. That key must not be used for a catalog release.
 - Sign a release with a stable author key:
@@ -624,7 +669,11 @@ for the wrong API level.
 python3 tools/validate_catalog.py
 ```
 
-8. Open a pull request with the template. Do not attach the `.ngp` to the pull request.
+8. Open a pull request using `.github/pull_request_template.md` with title
+   `add <id> <version>` or `update <id> to <version>`. Include the plugin metadata
+   (`id`, name, kind, version/`versionCode`, `minHost`, permissions, license, source
+   directory, release tag/asset, signing key fingerprint) and a checklist marking `[x]`
+   only for items you actually verified. Do not attach the `.ngp` to the pull request.
 9. After merge, publish the GitHub Release in this repository with the exact tag and
    asset name. The `publish-index` workflow downloads assets from this repository, not
    from your fork, attaches `<id>-<version>-src.zip` from the release tag, and rebuilds

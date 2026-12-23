@@ -5,7 +5,7 @@ is the default source for **NextGram Settings → Plugins → Repository**.
 
 Status: catalog published. The structure, schema, index builder, signing and validation
 workflows are in place, and `catalog/index.json` with `catalog/index.sig` is committed
-with seven plugins. The in-app Repository screen, signed index client, install flow,
+with 12 published plugins in the index (13 entries in `plugins/` and `sources/`). The in-app Repository screen, signed index client, install flow,
 updates and revocations are implemented; the official key is pinned in the app. The
 first-party signing secrets still need review before the next first-party release.
 

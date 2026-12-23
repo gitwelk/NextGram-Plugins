@@ -31,8 +31,9 @@ GPL.
    `https://github.com/gitwelk/nextgram-plugins/tree/main/sources/<id>`.
 4. Add `icon.png` or `icon.webp` (at most 2 MB and 1024×1024) and optional
    screenshots (at most 6, each at most 4 MB).
-5. Build the package from `sources/<id>/` with `docs/plugins/tools/build-ngp.sh` or your
-   own build.
+5. Build the package from `sources/<id>/` with
+   `docs/plugins/tools/build-ngp.sh` from the [NextGram](https://github.com/gitwelk/NextGram)
+   app repository (or `@nextgram/cli` for TypeScript plugins).
 6. Sign with your author key. Do not use a temporary key for a public release.
 7. Put the planned tag and asset name in `entry.json`:
    - tag: `<id>-v<version>`, for example `com.example.translator-v1.2.0`;
@@ -58,9 +59,12 @@ GPL.
 
 ## Review
 
-CI checks the structure, schema, image limits, ID uniqueness, version consistency with
-the source and package manifests, and the package signature. A maintainer reviews
-behavior, permissions, source and license.
+CI checks the catalog tooling tests, entry validation (`tools/validate_catalog.py`),
+image format and byte-size limits, ID uniqueness, `sources/<id>/plugin.json` consistency
+with the latest release, the revocation example and `catalog/index.json` schema. It does
+not verify the `.ngp` binary, pixel dimensions or package signature on pull requests;
+those are checked when publishing/reviewing the release. A maintainer reviews behavior,
+permissions, source and license.
 
 `verified: true` means "reviewed by the NextGram maintainers". It does not mean the
 plugin is safe, and it does not bypass the install warning.
