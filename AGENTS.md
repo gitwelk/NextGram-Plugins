@@ -730,3 +730,72 @@ uninstall first. The app shows the permission diff and never installs silently.
 - [ ] The release tag and asset name match `entry.json`, and both the `.ngp` and the
       source archive are attached to a release in this repository.
 - [ ] No keys, keystores or `.ngp` files are committed.
+
+## 12. Pull requests
+
+- Write PR titles and descriptions in English.
+- Title: short, plain, lowercase start, single line: `add <id> <version>` or
+  `update <id> to <version>`.
+- Use `.github/pull_request_template.md` and keep descriptions concise and scannable:
+  no walls of text, no filler, no file-by-file dumps.
+- Never claim a check passed unless you actually ran it; leave unverified items unchecked
+  and state why under Notes for reviewers.
+
+Required sections:
+
+1. **Summary** — 1-3 short lines describing what changed and why.
+2. **Plugin** — structured metadata: Plugin ID, Name, Kind (`ts`, `java`, `hybrid`),
+   Version and `versionCode`, `minHost`, Permissions (explicit list or `none`), License
+   (SPDX), Source directory (`sources/<id>`), Release tag and asset, Signing key
+   fingerprint (when signed).
+3. **Checklist** — concrete list of what was done and verified (`[x]` only for completed
+   items).
+4. **Permissions and behavior** — brief explanation of what the plugin does and why each
+   dangerous/critical permission is needed.
+5. **Notes for reviewers** — non-obvious details: network endpoints, background work,
+   Telegram surfaces touched, untested items, known limitations.
+
+Example:
+
+```markdown
+## Summary
+
+Add initial release of Example Hello with a settings screen and message action.
+
+## Plugin
+
+- Plugin ID: `com.example.hello`
+- Name: Example Hello
+- Kind: `java`
+- Version and versionCode: `1.0.0` (`1`)
+- `minHost`: `>=13.4.6`
+- Permissions: `ui.settings`, `ui.chat`, `messages.read`
+- License (SPDX): `MIT`
+- Source directory in `sources/`: `sources/com.example.hello`
+- Release tag and asset: `com.example.hello-v1.0.0` / `com.example.hello-1.0.0.ngp`
+- Signing key fingerprint: `<sha256>`
+
+## Checklist
+
+- [x] `entry.json` is in `plugins/<id>/` and matches the package manifest.
+- [x] `versionCode` is higher than the previous release (or `1` for a new plugin).
+- [x] The package is signed with the same key as previous releases (or author key for a new plugin) and passes verification.
+- [x] `sources/<id>/plugin.json` matches the latest release in `entry.json`.
+- [x] `python3 tools/validate_catalog.py` passed.
+- [ ] The package is attached to the release named in `entry.json` (planned after merge).
+- [x] Icon and screenshots are within the size and dimension limits.
+- [x] Dangerous/critical permissions are justified below.
+- [x] The `source` URL points to `sources/<id>` in this repository.
+- [x] I did not commit keys, keystores or `.ngp` artifacts.
+- [ ] Tested on device (explain if skipped).
+
+## Permissions and behavior
+
+Adds a settings screen (`ui.settings`) and a message action (`ui.chat`) that greets the
+sender using `messages.read`.
+
+## Notes for reviewers
+
+No network access or background tasks. Verified build and catalog validation locally;
+not tested on a physical device.
+```
