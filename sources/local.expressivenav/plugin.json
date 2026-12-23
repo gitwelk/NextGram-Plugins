@@ -1,0 +1,37 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "local.expressivenav",
+  "name": "Material Tools",
+  "version": "3.0.0",
+  "versionCode": 5,
+  "kind": "code",
+  "api": 1,
+  "minHost": ">=13.4.4",
+  "platforms": [
+    "android"
+  ],
+  "entrypoints": {
+    "android": "local.expressivenav.ExpressiveNav"
+  },
+  "author": {
+    "name": "own13hacker"
+  },
+  "description": "Material navigation, interactive message shapes and an optional mark-all-read shortcut.",
+  "localization": {
+    "ru": {
+      "name": "Material Tools",
+      "description": "Панель Material, интерактивная настройка сообщений и кнопка «Прочитать всё»."
+    }
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.appearance",
+    "ui.settings",
+    "ui.screens",
+    "ui.chatlist",
+    "telegram.actions",
+    "internal.access"
+  ]
+}

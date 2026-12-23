@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "local.expressivenav",
+  "name": "Material Tools",
+  "summary": "Material navigation with animated shapes, an inline chat preview and an optional mark-all-read action.",
+  "category": "tools",
+  "tags": [
+    "material",
+    "navigation",
+    "chats"
+  ],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/local.expressivenav",
+  "authors": [
+    {
+      "name": "own13hacker",
+      "url": "https://github.com/own13hacker"
+    }
+  ],
+  "icon": "icon.png",
+  "screenshots": ["preview.png"],
+  "presentation": {
+    "accent": "#7554B9"
+  },
+  "releases": [
+    {
+      "version": "3.0.0",
+      "versionCode": 5,
+      "tag": "local.expressivenav-v3.0.0",
+      "asset": "local.expressivenav-3.0.0.ngp"
+    }
+  ]
+}
