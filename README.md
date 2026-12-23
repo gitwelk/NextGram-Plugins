@@ -57,15 +57,15 @@ exactly the code that produced the package.
 
 ## Release a first-party plugin
 
-Only `dev.nextgram.*` plugins use the first-party key. Choose one of three release methods:
+Only `dev.nextgram.*` plugins use the first-party key. Choose a release method based on where the version is set.
 
-- **Automatic:** raise `versionCode` in `sources/<id>/plugin.json` and merge it to
-  `main`. `auto-release-plugin` detects the unreleased version and dispatches the
-  build.
-- **Tag:** push `dev.nextgram.<id>-v<version>`. `tag-release-plugin` checks that the
-  tag matches `plugin.json`, then dispatches the same build. The tag must point to the
-  release commit.
-- **Manual:** run **Actions → release-plugin → Run workflow**:
+| Starting point | What to do | Workflow runs |
+| --- | --- | --- |
+| You are preparing a pull request | Raise `versionCode` in `sources/<id>/plugin.json`. Merging to `main` triggers a build for an unreleased version. | [Automatic](https://github.com/gitwelk/NextGram-Plugins/actions/workflows/auto-release.yml) |
+| You are tagging a release commit | Push `dev.nextgram.<id>-v<version>` on that commit. The version must match `plugin.json`. | [Tag](https://github.com/gitwelk/NextGram-Plugins/actions/workflows/tag-release.yml) |
+| You want to start the build yourself | Select **Run workflow**. Use `current` if the manifest already contains the intended version. | [Manual](https://github.com/gitwelk/NextGram-Plugins/actions/workflows/release-plugin.yml) |
+
+For a manual release, enter the plugin ID and select one bump option.
 
 ```text
 plugin: dev.nextgram.betterblur
