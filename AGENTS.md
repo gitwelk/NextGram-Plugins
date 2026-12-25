@@ -514,12 +514,28 @@ Pass `--unsigned` instead of `--key`/`--cert` for developer-mode testing.
 The bundle is a single IIFE that assigns `globalThis.__ngp_plugin__`. No CommonJS, no
 runtime ESM import, no `node:*`, no `fetch`, no `eval` escape. On `ctx`:
 
-- readonly properties: `api`, `plugin`, `storage`, `scheduler`, `logger`,
-  `contributions`, `navigation`, `ui`, `screens`, `overlays`, `appearance`, `resources`,
+- readonly properties: `api`, `plugin`, `host`, `storage` (including `storage.account(id)`),
+  `scheduler` (callbacks or event names, `after`/`at`/`every`/`cancel`/`cancelAll`),
+  `logger`, `contributions` (settings, message/chat actions, `addMessageMenuProvider`),
+  `navigation` (works from any callback), `ui` (toast/bulletin/dialog/confirm/input/choice/pickChat/copy),
+  `screens` (`replace`, `addSlot`, `openCustom`), `overlays`, `appearance` (full API including
+  blur, avatar shape, main navigation, phone masking, theme/custom colors), `privacy`,
+  `deletedMessages`, `protectedContent`, `fonts`, `wallpapers`, `resources`,
   `permissions`, `events`, `interceptors`, `http`, `media`, `notifications`, `files`,
-  `clipboard`, `location`, `contacts`, `webSockets`, `native` (`ctx.native.call`);
-- async methods: `messages()`, `chats()`, `chatAdmin()`, `automation()`;
+  `clipboard`, `location`, `contacts`, `webSockets`, `native` (`ctx.native.call`),
+  `accounts`, `users`;
+- async methods: `messages()`, `chats()` (with search, username lookup, pin/mute/archive),
+  `chatAdmin()`, `automation()`;
 - host extension lookup: `require(token)`.
+
+Standalone workflow (no NextGram source tree needed):
+
+- TypeScript CLI: `nextgram-plugin init <dir> --id <id> --template <basic|settings|commands|appearance|screen|overlay|hybrid>`,
+  `doctor <dir>`, `inspect <topic> [--json]`, `keygen --out <dir>`, `build`, `pack`, `verify`.
+- Self-contained AI/developer reference: `nextgram-plugin inspect llms` (`docs/plugins/llms.txt` / `@nextgram/plugin/llms.txt`).
+- Typed constant catalogs: `@nextgram/plugin/catalog` and `contracts/sdk-catalog.json`.
+- Java standalone builds: pass `NGP_SDK_DIR=/path/to/nextgram-sdk/libs` to `build-ngp.sh`
+  (exported via `tools/export-sdk.sh`, including `nextgram-plugin-sdk-test.jar`).
 
 `ctx.appearance` exposes `avatarShape()`, `setAvatarShape(value)`, `resetAvatarShape()`,
 `mainNavigation()`, `setMainNavigation(style)`, `resetMainNavigation()`, `theme()`,
