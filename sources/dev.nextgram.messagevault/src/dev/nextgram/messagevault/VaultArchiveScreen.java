@@ -3,6 +3,7 @@ package dev.nextgram.messagevault;
 import android.app.AlertDialog;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.media.MediaPlayer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -152,7 +153,7 @@ public final class VaultArchiveScreen implements dev.nextgram.plugin.v1.android.
             sender = String.valueOf(message.senderId());
         }
         String dialog = dialogTitle(message.dialogId());
-        String kind = kindLabel(message.kind());
+        String kind = kindLabel(message);
         return dialog + " · " + sender + " · " + kind + " · "
                 + dateFormat.format(new Date(message.date() * 1000L));
     }
@@ -175,7 +176,15 @@ public final class VaultArchiveScreen implements dev.nextgram.plugin.v1.android.
         if (message.caption() != null && !message.caption().isEmpty()) {
             return message.caption();
         }
-        return "[" + kindLabel(message.kind()) + "]";
+        return "[" + kindLabel(message) + "]";
+    }
+
+    private static String kindLabel(GhostMessage message) {
+        String name = message.mediaName();
+        if (name != null && name.toLowerCase(Locale.US).contains("round_video")) {
+            return MessageVaultPlugin.text("Video note", "Кружок");
+        }
+        return kindLabel(message.kind());
     }
 
     private static String kindLabel(MessageKind kind) {
@@ -208,8 +217,23 @@ public final class VaultArchiveScreen implements dev.nextgram.plugin.v1.android.
         if (path == null) {
             return;
         }
-        if (message.kind() == MessageKind.VIDEO || message.kind() == MessageKind.GIF) {
+        String mime = message.mediaMime() != null ? message.mediaMime().toLowerCase(Locale.US) : "";
+        String lower = path.toLowerCase(Locale.US);
+        if (message.kind() == MessageKind.VOICE || mime.startsWith("audio/")
+                || lower.endsWith(".ogg") || lower.endsWith(".oga") || lower.endsWith(".mp3")
+                || lower.endsWith(".m4a")) {
+            openAudio(path);
+            return;
+        }
+        if (message.kind() == MessageKind.VIDEO || message.kind() == MessageKind.GIF
+                || mime.startsWith("video/") || lower.endsWith(".mp4") || lower.endsWith(".webm")) {
             openVideo(path);
+            return;
+        }
+        if ("application/x-tgsticker".equals(mime) || lower.endsWith(".tgs")) {
+            toast(MessageVaultPlugin.text(
+                    "Animated stickers are saved and shown in the chat.",
+                    "Анимированный стикер сохранён и отображается в чате."));
             return;
         }
         android.graphics.Bitmap bitmap = BitmapFactory.decodeFile(path);
@@ -252,6 +276,41 @@ public final class VaultArchiveScreen implements dev.nextgram.plugin.v1.android.
         });
         dialog.show();
         video.start();
+    }
+
+    private void openAudio(String path) {
+        MediaPlayer player = new MediaPlayer();
+        try {
+            player.setDataSource(path);
+            player.prepare();
+        } catch (Exception error) {
+            player.release();
+            toast(MessageVaultPlugin.text(
+                    "Cannot play this audio file.",
+                    "Не удалось воспроизвести аудиофайл."));
+            return;
+        }
+        TextView status = info(MessageVaultPlugin.text("Playing voice message…", "Воспроизведение голосового…"));
+        status.setGravity(Gravity.CENTER);
+        int pad = dp(16);
+        status.setPadding(pad, pad, pad, pad);
+        AlertDialog dialog = new AlertDialog.Builder(context.context())
+                .setView(status)
+                .setPositiveButton(MessageVaultPlugin.text("Close", "Закрыть"), null)
+                .create();
+        player.setOnCompletionListener(mp -> status.setText(
+                MessageVaultPlugin.text("Playback finished.", "Воспроизведение завершено.")));
+        dialog.setOnDismissListener(ignored -> {
+            try {
+                if (player.isPlaying()) {
+                    player.stop();
+                }
+            } catch (IllegalStateException ignoredError) {
+            }
+            player.release();
+        });
+        dialog.show();
+        player.start();
     }
 
     private void delete(GhostMessage message) {
