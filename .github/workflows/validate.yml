@@ -25,6 +25,13 @@ jobs:
         run: python tools/validate_catalog.py
       - name: Validate revocation example
         run: python tools/validate_revocations.py catalog/revocations.example.json
+      - name: Validate revocations feed
+        run: |
+          if [ -f catalog/revocations.json ]; then
+            python tools/validate_revocations.py catalog/revocations.json
+          else
+            echo "no revocations feed yet"
+          fi
       - name: Validate generated index
         run: |
           if [ -f catalog/index.json ]; then
