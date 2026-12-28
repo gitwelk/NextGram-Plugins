@@ -1,6 +1,7 @@
 package dev.nextgram.messagevault;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -21,14 +22,18 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.text.Editable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -42,6 +47,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.MediaController;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -75,7 +81,7 @@ public final class VaultArchiveScreen implements PluginScreen {
     private static final int TYPE_MESSAGE = 1;
     private static final long SEARCH_DEBOUNCE_MS = 250L;
     private static final int MAX_PREVIEW_PX = 1600;
-    private static final int THUMB_TARGET_DP = 220;
+    private static final int THUMB_TARGET_DP = 140;
 
     private enum Filter {
         ALL,
@@ -136,37 +142,42 @@ public final class VaultArchiveScreen implements PluginScreen {
         final int type;
         final String dayLabel;
         final GhostMessage message;
+        final boolean showDivider;
 
         static ListItem header(String label) {
-            return new ListItem(TYPE_DAY_HEADER, label, null);
+            return new ListItem(TYPE_DAY_HEADER, label, null, false);
         }
 
-        static ListItem message(GhostMessage message) {
-            return new ListItem(TYPE_MESSAGE, null, message);
+        static ListItem message(GhostMessage message, boolean showDivider) {
+            return new ListItem(TYPE_MESSAGE, null, message, showDivider);
         }
 
-        private ListItem(int type, String dayLabel, GhostMessage message) {
+        private ListItem(int type, String dayLabel, GhostMessage message, boolean showDivider) {
             this.type = type;
             this.dayLabel = dayLabel;
             this.message = message;
+            this.showDivider = showDivider;
         }
+    }
+
+    private static final class TabHolder {
+        LinearLayout container;
+        TextView label;
+        View indicator;
     }
 
     private static final class ThemeColors {
         int windowBg;
-        int listBg;
+        int sectionBg;
         int barBg;
         int barText;
-        int cardBg;
-        int cardStroke;
+        int dialogBg;
         int textPrimary;
         int textSecondary;
         int accent;
         int accentSoft;
-        int chipBg;
         int divider;
         int danger;
-        int dangerSoft;
         int ripple;
         boolean dark;
     }
@@ -175,7 +186,7 @@ public final class VaultArchiveScreen implements PluginScreen {
     private final List<GhostMessage> loadedMessages = new ArrayList<>();
     private final List<ListItem> displayItems = new ArrayList<>();
     private final Map<Long, String> dialogCache = new HashMap<>();
-    private final Map<Filter, TextView> chipViews = new HashMap<>();
+    private final Map<Filter, TabHolder> tabViews = new HashMap<>();
 
     private LruCache<String, Bitmap> thumbCache;
     private ExecutorService executor;
@@ -197,8 +208,8 @@ public final class VaultArchiveScreen implements PluginScreen {
     private ImageView searchBackButton;
     private ImageView searchClearButton;
     private View topDivider;
-    private HorizontalScrollView chipsScroll;
-    private LinearLayout chipsRow;
+    private HorizontalScrollView tabsScroll;
+    private LinearLayout tabsRow;
     private LinearLayout chatFilterBar;
     private TextView chatFilterLabel;
     private ImageView chatFilterClose;
@@ -226,6 +237,10 @@ public final class VaultArchiveScreen implements PluginScreen {
     private int loadGeneration = 0;
     private GhostStats currentStats;
     private Runnable pendingSearch;
+    private int lastTopInset = 0;
+    private int lastBottomInset = 0;
+    private int lastLeftInset = 0;
+    private int lastRightInset = 0;
 
     @Override
     public View onCreateView(ScreenContext context) {
@@ -260,6 +275,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         buildLayout(context.context());
         applyTheme();
         applyInsets();
+        root.post(this::reconcileTopInset);
 
         if (account < 0) {
             showEmpty(
@@ -277,22 +293,19 @@ public final class VaultArchiveScreen implements PluginScreen {
         boolean dark = context != null && context.isDark();
         colors.dark = dark;
         colors.windowBg = color(AppearancePalette.WINDOW_BACKGROUND, dark ? 0xFF17212B : 0xFFFFFFFF);
-        colors.listBg = color(AppearancePalette.WINDOW_BACKGROUND_GRAY, dark ? 0xFF0E1621 : 0xFFF2F4F7);
+        colors.sectionBg = color(AppearancePalette.WINDOW_BACKGROUND_GRAY, dark ? 0xFF0E1621 : 0xFFF2F4F7);
         colors.barBg = color(AppearancePalette.ACTION_BAR_BACKGROUND,
                 color(AppearancePalette.DIALOG_BACKGROUND, dark ? 0xFF17212B : 0xFFFFFFFF));
         colors.barText = color(AppearancePalette.ACTION_BAR_TEXT,
                 color(AppearancePalette.TEXT_PRIMARY, dark ? 0xFFFFFFFF : 0xFF1C232B));
-        colors.cardBg = color(AppearancePalette.DIALOG_BACKGROUND, dark ? 0xFF1B2633 : 0xFFFFFFFF);
+        colors.dialogBg = color(AppearancePalette.DIALOG_BACKGROUND, dark ? 0xFF1D2733 : 0xFFFFFFFF);
         colors.textPrimary = color(AppearancePalette.TEXT_PRIMARY, dark ? 0xFFF2F5F8 : 0xFF1A222B);
         colors.textSecondary = color(AppearancePalette.TEXT_SECONDARY, dark ? 0xFF8B9BAE : 0xFF6B7785);
         colors.accent = color(AppearancePalette.ACCENT, 0xFF3E88C8);
-        colors.accentSoft = withAlpha(colors.accent, dark ? 48 : 28);
-        colors.chipBg = withAlpha(colors.textSecondary, dark ? 34 : 20);
-        colors.divider = color(AppearancePalette.DIVIDER, dark ? 0x26FFFFFF : 0x1A000000);
-        colors.cardStroke = dark ? 0x18FFFFFF : 0x12000000;
+        colors.accentSoft = withAlpha(colors.accent, dark ? 44 : 26);
+        colors.divider = color(AppearancePalette.DIVIDER, dark ? 0x22FFFFFF : 0x18000000);
         colors.danger = color(AppearancePalette.DANGER, 0xFFE53935);
-        colors.dangerSoft = withAlpha(colors.danger, dark ? 42 : 22);
-        colors.ripple = withAlpha(colors.textPrimary, dark ? 32 : 20);
+        colors.ripple = withAlpha(colors.textPrimary, dark ? 28 : 18);
     }
 
     private void buildLayout(Context ctx) {
@@ -308,7 +321,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         titleRow = new LinearLayout(ctx);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.setPadding(dp(6), 0, dp(6), 0);
+        titleRow.setPadding(dp(4), 0, dp(4), 0);
 
         backButton = iconButton(ctx, VaultIcons.Type.BACK);
         backButton.setContentDescription(VaultFormat.text("Back", "Назад"));
@@ -317,22 +330,22 @@ public final class VaultArchiveScreen implements PluginScreen {
                 context.requestClose();
             }
         });
-        titleRow.addView(backButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        titleRow.addView(backButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout titles = new LinearLayout(ctx);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(6), 0, dp(6), 0);
+        titles.setPadding(dp(8), 0, dp(6), 0);
 
         titleView = new TextView(ctx);
-        titleView.setText(VaultFormat.text("Saved messages", "Сохранённые сообщения"));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        titleView.setText(VaultFormat.text("Deleted messages", "Удалённые"));
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(titleView);
 
         subtitleView = new TextView(ctx);
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         subtitleView.setSingleLine(true);
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         subtitleView.setText(VaultFormat.text("Loading…", "Загрузка…"));
@@ -344,12 +357,12 @@ public final class VaultArchiveScreen implements PluginScreen {
         searchToggle = iconButton(ctx, VaultIcons.Type.SEARCH);
         searchToggle.setContentDescription(VaultFormat.text("Search", "Поиск"));
         searchToggle.setOnClickListener(v -> openSearch());
-        titleRow.addView(searchToggle, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        titleRow.addView(searchToggle, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         clearAllButton = iconButton(ctx, VaultIcons.Type.TRASH);
         clearAllButton.setContentDescription(VaultFormat.text("Clear vault", "Очистить хранилище"));
         clearAllButton.setOnClickListener(v -> confirmClearVault());
-        titleRow.addView(clearAllButton, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        titleRow.addView(clearAllButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         barContent.addView(titleRow, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
@@ -357,21 +370,21 @@ public final class VaultArchiveScreen implements PluginScreen {
         searchRow = new LinearLayout(ctx);
         searchRow.setOrientation(LinearLayout.HORIZONTAL);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.setPadding(dp(6), 0, dp(6), 0);
+        searchRow.setPadding(dp(4), 0, dp(4), 0);
         searchRow.setVisibility(View.GONE);
 
         searchBackButton = iconButton(ctx, VaultIcons.Type.BACK);
         searchBackButton.setContentDescription(VaultFormat.text("Close search", "Закрыть поиск"));
         searchBackButton.setOnClickListener(v -> closeSearch());
-        searchRow.addView(searchBackButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        searchRow.addView(searchBackButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         searchInput = new EditText(ctx);
         searchInput.setSingleLine(true);
         searchInput.setBackground(null);
-        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        searchInput.setHint(VaultFormat.text("Search text or sender…", "Поиск по тексту или автору…"));
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        searchInput.setHint(VaultFormat.text("Search…", "Поиск…"));
         searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchInput.setPadding(dp(6), dp(8), dp(6), dp(8));
+        searchInput.setPadding(dp(8), dp(8), dp(8), dp(8));
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -412,7 +425,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         searchClearButton.setVisibility(View.GONE);
         searchClearButton.setContentDescription(VaultFormat.text("Clear query", "Очистить"));
         searchClearButton.setOnClickListener(v -> searchInput.setText(""));
-        searchRow.addView(searchClearButton, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        searchRow.addView(searchClearButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         barContent.addView(searchRow, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
@@ -420,35 +433,53 @@ public final class VaultArchiveScreen implements PluginScreen {
         topBar.addView(barContent, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
 
-        chipsScroll = new HorizontalScrollView(ctx);
-        chipsScroll.setHorizontalScrollBarEnabled(false);
-        chipsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        chipsRow = new LinearLayout(ctx);
-        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipsRow.setGravity(Gravity.CENTER_VERTICAL);
-        chipsRow.setPadding(dp(12), dp(2), dp(12), dp(10));
-        chipViews.clear();
+        tabsScroll = new HorizontalScrollView(ctx);
+        tabsScroll.setHorizontalScrollBarEnabled(false);
+        tabsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        tabsRow = new LinearLayout(ctx);
+        tabsRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabsRow.setGravity(Gravity.BOTTOM);
+        tabsRow.setPadding(dp(8), 0, dp(8), 0);
+        tabViews.clear();
         for (Filter filter : Filter.values()) {
-            TextView chip = new TextView(ctx);
-            chip.setText(filter.label());
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            chip.setSingleLine(true);
-            chip.setPadding(dp(14), dp(7), dp(14), dp(7));
-            chip.setOnClickListener(v -> selectFilter(filter));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, dp(8), 0);
-            chipsRow.addView(chip, lp);
-            chipViews.put(filter, chip);
+            TabHolder tab = new TabHolder();
+            tab.container = new LinearLayout(ctx);
+            tab.container.setOrientation(LinearLayout.VERTICAL);
+            tab.container.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            tab.container.setOnClickListener(v -> selectFilter(filter));
+
+            tab.label = new TextView(ctx);
+            tab.label.setText(filter.label());
+            tab.label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            tab.label.setTypeface(Typeface.DEFAULT_BOLD);
+            tab.label.setSingleLine(true);
+            tab.label.setPadding(dp(14), dp(10), dp(14), dp(9));
+            tab.container.addView(tab.label, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            tab.indicator = new View(ctx);
+            LinearLayout.LayoutParams indLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(3));
+            indLp.leftMargin = dp(10);
+            indLp.rightMargin = dp(10);
+            tab.container.addView(tab.indicator, indLp);
+
+            tabsRow.addView(tab.container, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            tabViews.put(filter, tab);
         }
-        chipsScroll.addView(chipsRow);
-        topBar.addView(chipsScroll, new LinearLayout.LayoutParams(
+        tabsScroll.addView(tabsRow);
+        topBar.addView(tabsScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        topDivider = new View(ctx);
+        topBar.addView(topDivider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f))));
 
         chatFilterBar = new LinearLayout(ctx);
         chatFilterBar.setOrientation(LinearLayout.HORIZONTAL);
         chatFilterBar.setGravity(Gravity.CENTER_VERTICAL);
-        chatFilterBar.setPadding(dp(14), dp(8), dp(8), dp(8));
+        chatFilterBar.setPadding(dp(16), dp(7), dp(8), dp(7));
         chatFilterBar.setVisibility(View.GONE);
         chatFilterLabel = new TextView(ctx);
         chatFilterLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -462,10 +493,6 @@ public final class VaultArchiveScreen implements PluginScreen {
         chatFilterBar.addView(chatFilterClose, new LinearLayout.LayoutParams(dp(34), dp(34)));
         topBar.addView(chatFilterBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        topDivider = new View(ctx);
-        topBar.addView(topDivider, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f))));
 
         root.addView(topBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -482,10 +509,10 @@ public final class VaultArchiveScreen implements PluginScreen {
         listView.setScrollingCacheEnabled(false);
 
         footerContainer = new FrameLayout(ctx);
-        footerContainer.setPadding(0, dp(12), 0, dp(16));
+        footerContainer.setPadding(0, dp(14), 0, dp(18));
         footerProgress = new ProgressBar(ctx);
-        FrameLayout.LayoutParams footerLp = new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER);
-        footerContainer.addView(footerProgress, footerLp);
+        footerContainer.addView(footerProgress, new FrameLayout.LayoutParams(
+                dp(24), dp(24), Gravity.CENTER));
         footerContainer.setVisibility(View.GONE);
         listView.addFooterView(footerContainer, null, false);
 
@@ -510,7 +537,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         loadingView = new ProgressBar(ctx);
         loadingView.setVisibility(View.GONE);
         contentFrame.addView(loadingView, new FrameLayout.LayoutParams(
-                dp(36), dp(36), Gravity.CENTER));
+                dp(34), dp(34), Gravity.CENTER));
 
         emptyView = new LinearLayout(ctx);
         emptyView.setOrientation(LinearLayout.VERTICAL);
@@ -548,7 +575,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         emptyResetButton.setOnClickListener(v -> resetAllFilters());
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        resetLp.topMargin = dp(18);
+        resetLp.topMargin = dp(16);
         emptyView.addView(emptyResetButton, resetLp);
 
         contentFrame.addView(emptyView, new FrameLayout.LayoutParams(
@@ -590,11 +617,29 @@ public final class VaultArchiveScreen implements PluginScreen {
     }
 
     private void applyInsetsValues(int left, int top, int right, int bottom) {
-        if (topBar != null) {
-            topBar.setPadding(left, top, right, 0);
+        lastLeftInset = left;
+        lastTopInset = top;
+        lastRightInset = right;
+        lastBottomInset = bottom;
+        reconcileTopInset();
+    }
+
+    private void reconcileTopInset() {
+        if (root == null || topBar == null) {
+            return;
         }
+        int appliedTop = lastTopInset;
+        if (root.isAttachedToWindow()) {
+            int[] location = new int[2];
+            root.getLocationOnScreen(location);
+            // avoidance of double top inset when older hosts offset the fragment below the status bar
+            if (location[1] >= Math.max(1, lastTopInset - dp(2))) {
+                appliedTop = 0;
+            }
+        }
+        topBar.setPadding(lastLeftInset, appliedTop, lastRightInset, 0);
         if (listView != null) {
-            listView.setPadding(left, dp(8), right, bottom + dp(16));
+            listView.setPadding(lastLeftInset, 0, lastRightInset, lastBottomInset + dp(12));
         }
     }
 
@@ -602,7 +647,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         if (root == null) {
             return;
         }
-        root.setBackgroundColor(colors.listBg);
+        root.setBackgroundColor(colors.windowBg);
         topBar.setBackgroundColor(colors.barBg);
         topDivider.setBackgroundColor(colors.divider);
         titleView.setTextColor(colors.barText);
@@ -612,7 +657,7 @@ public final class VaultArchiveScreen implements PluginScreen {
 
         tintButton(backButton, VaultIcons.Type.BACK, colors.barText);
         tintButton(searchToggle, VaultIcons.Type.SEARCH, colors.barText);
-        tintButton(clearAllButton, VaultIcons.Type.TRASH, colors.danger);
+        tintButton(clearAllButton, VaultIcons.Type.TRASH, colors.textSecondary);
         tintButton(searchBackButton, VaultIcons.Type.BACK, colors.barText);
         tintButton(searchClearButton, VaultIcons.Type.CLOSE, colors.textSecondary);
         tintButton(chatFilterClose, VaultIcons.Type.CLOSE, colors.accent);
@@ -620,7 +665,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         chatFilterBar.setBackgroundColor(colors.accentSoft);
         chatFilterLabel.setTextColor(colors.accent);
 
-        styleChips();
+        styleTabs();
 
         GradientDrawable emptyCircle = new GradientDrawable();
         emptyCircle.setShape(GradientDrawable.OVAL);
@@ -645,20 +690,23 @@ public final class VaultArchiveScreen implements PluginScreen {
         }
     }
 
-    private void styleChips() {
-        for (Map.Entry<Filter, TextView> entry : chipViews.entrySet()) {
+    private void styleTabs() {
+        for (Map.Entry<Filter, TabHolder> entry : tabViews.entrySet()) {
             boolean selected = entry.getKey() == activeFilter;
-            TextView chip = entry.getValue();
-            chip.setTextColor(selected ? colors.accent : colors.textSecondary);
-            chip.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            int bg = selected ? colors.accentSoft : colors.chipBg;
-            int stroke = selected ? withAlpha(colors.accent, 90) : Color.TRANSPARENT;
-            GradientDrawable shape = new GradientDrawable();
-            shape.setCornerRadius(dp(18));
-            shape.setColor(bg);
-            shape.setStroke(dp(1), stroke);
-            chip.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(colors.ripple), shape, shape));
+            TabHolder tab = entry.getValue();
+            tab.label.setTextColor(selected ? colors.accent : colors.textSecondary);
+            tab.container.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(colors.ripple), null, new ColorDrawable(Color.WHITE)));
+            if (selected) {
+                GradientDrawable ind = new GradientDrawable();
+                ind.setColor(colors.accent);
+                float r = dp(2);
+                ind.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+                tab.indicator.setBackground(ind);
+                tab.indicator.setVisibility(View.VISIBLE);
+            } else {
+                tab.indicator.setVisibility(View.INVISIBLE);
+            }
         }
     }
 
@@ -667,7 +715,7 @@ public final class VaultArchiveScreen implements PluginScreen {
             return;
         }
         activeFilter = filter;
-        styleChips();
+        styleTabs();
         rebuildDisplayItems(true);
         if (hasMore && displayItems.isEmpty() && !loading && !loadingMore) {
             loadMore();
@@ -699,7 +747,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         activeFilter = Filter.ALL;
         filterDialogId = 0;
         chatFilterBar.setVisibility(View.GONE);
-        styleChips();
+        styleTabs();
         if (searchOpen) {
             closeSearch();
             return;
@@ -915,22 +963,27 @@ public final class VaultArchiveScreen implements PluginScreen {
 
     private void rebuildDisplayItems(boolean scrollToTop) {
         displayItems.clear();
-        String lastDayKey = null;
-        int messageCount = 0;
-
+        List<GhostMessage> matching = new ArrayList<>();
         for (GhostMessage message : loadedMessages) {
-            if (!activeFilter.matches(message)) {
-                continue;
+            if (activeFilter.matches(message)) {
+                matching.add(message);
             }
+        }
+
+        String lastDayKey = null;
+        for (int i = 0; i < matching.size(); i++) {
+            GhostMessage message = matching.get(i);
             String key = VaultFormat.dayKey(message.date());
             if (!key.equals(lastDayKey)) {
                 displayItems.add(ListItem.header(VaultFormat.formatDayHeader(message.date())));
                 lastDayKey = key;
             }
-            displayItems.add(ListItem.message(message));
-            messageCount++;
+            boolean showDivider = i + 1 < matching.size()
+                    && key.equals(VaultFormat.dayKey(matching.get(i + 1).date()));
+            displayItems.add(ListItem.message(message, showDivider));
         }
 
+        int messageCount = matching.size();
         updateSubtitle(messageCount);
         adapter.notifyDataSetChanged();
 
@@ -1079,88 +1132,187 @@ public final class VaultArchiveScreen implements PluginScreen {
         }
     }
 
-    private void showDetails(GhostMessage message) {
+    private void showMessageSheet(GhostMessage message) {
         if (context == null) {
             return;
         }
         Context ctx = context.context();
-        LinearLayout container = new LinearLayout(ctx);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        container.setPadding(pad, dp(16), pad, dp(8));
+        Dialog dialog = new Dialog(ctx);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout sheet = new LinearLayout(ctx);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable sheetBg = new GradientDrawable();
+        sheetBg.setColor(colors.dialogBg);
+        float r = dp(18);
+        sheetBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        sheet.setBackground(sheetBg);
+        sheet.setPadding(0, dp(8), 0, Math.max(dp(10), lastBottomInset));
+
+        View handle = new View(ctx);
+        GradientDrawable handleBg = new GradientDrawable();
+        handleBg.setCornerRadius(dp(2));
+        handleBg.setColor(withAlpha(colors.textSecondary, 90));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(36), dp(4));
+        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        handleLp.bottomMargin = dp(10);
+        sheet.addView(handle, handleLp);
+
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(16), dp(4), dp(16), dp(10));
 
         String chatTitle = resolveDialogTitle(message.dialogId());
-        String sender = message.outgoing()
-                ? VaultFormat.text("You", "Вы")
-                : (!message.senderName().isEmpty() ? message.senderName() : String.valueOf(message.senderId()));
+        TextView avatar = new TextView(ctx);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setTextColor(Color.WHITE);
+        avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        avatar.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable avatarBg = new GradientDrawable();
+        avatarBg.setShape(GradientDrawable.OVAL);
+        avatarBg.setColor(VaultFormat.avatarColor(message.dialogId()));
+        avatar.setBackground(avatarBg);
+        avatar.setText(VaultFormat.initials(chatTitle));
+        header.addView(avatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
+
+        LinearLayout headerText = new LinearLayout(ctx);
+        headerText.setOrientation(LinearLayout.VERTICAL);
+        headerText.setPadding(dp(12), 0, 0, 0);
 
         TextView heading = new TextView(ctx);
         heading.setText(chatTitle);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
         heading.setTextColor(colors.textPrimary);
-        container.addView(heading);
+        heading.setSingleLine(true);
+        heading.setEllipsize(TextUtils.TruncateAt.END);
+        headerText.addView(heading);
 
+        String sender = message.outgoing()
+                ? VaultFormat.text("You", "Вы")
+                : (!message.senderName().isEmpty() ? message.senderName() : String.valueOf(message.senderId()));
         TextView meta = new TextView(ctx);
-        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         meta.setTextColor(colors.textSecondary);
-        meta.setPadding(0, dp(4), 0, dp(12));
-        meta.setLineSpacing(dp(2), 1f);
-        StringBuilder metaText = new StringBuilder();
-        metaText.append(VaultFormat.text("Sender: ", "Отправитель: ")).append(sender);
-        metaText.append('\n').append(VaultFormat.text("Type: ", "Тип: ")).append(VaultFormat.kindLabel(message));
-        metaText.append('\n').append(VaultFormat.text("Sent: ", "Отправлено: "))
+        meta.setText(sender + " · " + VaultFormat.kindLabel(message)
+                + (message.hasMedia() ? " · " + VaultFormat.formatBytes(message.mediaSize()) : ""));
+        headerText.addView(meta);
+        header.addView(headerText, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sheet.addView(header);
+
+        TextView dates = new TextView(ctx);
+        dates.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        dates.setTextColor(colors.textSecondary);
+        dates.setPadding(dp(16), 0, dp(16), dp(10));
+        StringBuilder dateText = new StringBuilder();
+        dateText.append(VaultFormat.text("Sent: ", "Отправлено: "))
                 .append(VaultFormat.formatDateTime(message.date() * 1000L));
         if (message.deletedAt() > 0) {
-            metaText.append('\n').append(VaultFormat.text("Deleted: ", "Удалено: "))
+            dateText.append("  ·  ").append(VaultFormat.text("Deleted: ", "Удалено: "))
                     .append(VaultFormat.formatDateTime(message.deletedAt()));
         }
-        if (message.hasMedia()) {
-            metaText.append('\n').append(VaultFormat.text("File: ", "Файл: "));
-            String fileName = message.mediaName() != null && !message.mediaName().isEmpty()
-                    ? message.mediaName() : VaultFormat.kindLabel(message);
-            metaText.append(fileName).append(" (").append(VaultFormat.formatBytes(message.mediaSize())).append(')');
-        }
-        meta.setText(metaText.toString());
-        container.addView(meta);
+        dates.setText(dateText.toString());
+        sheet.addView(dates);
 
         String content = messageContentText(message);
         if (content != null && !content.isEmpty()) {
-            View sep = new View(ctx);
-            sep.setBackgroundColor(colors.divider);
-            LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f)));
-            sepLp.bottomMargin = dp(12);
-            container.addView(sep, sepLp);
-
-            android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
+            ScrollView textScroll = new ScrollView(ctx);
             TextView body = new TextView(ctx);
             body.setText(content);
             body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             body.setTextColor(colors.textPrimary);
             body.setTextIsSelectable(true);
-            body.setLineSpacing(dp(2.5f), 1f);
-            scroll.addView(body);
-            container.addView(scroll, new LinearLayout.LayoutParams(
+            body.setLineSpacing(dp(2), 1f);
+            body.setPadding(dp(16), dp(4), dp(16), dp(12));
+            textScroll.addView(body);
+            sheet.addView(textScroll, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
-                .setView(container)
-                .setNegativeButton(VaultFormat.text("Close", "Закрыть"), null);
+        View sep = new View(ctx);
+        sep.setBackgroundColor(colors.divider);
+        sheet.addView(sep, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f))));
 
         if (message.hasMedia()) {
-            builder.setPositiveButton(VaultFormat.text("Open media", "Открыть медиа"),
-                    (d, w) -> openMedia(message));
-        } else if (content != null && !content.isEmpty()) {
-            builder.setPositiveButton(VaultFormat.text("Copy", "Копировать"),
-                    (d, w) -> copyText(message));
+            boolean playable = VaultFormat.isAudio(message) || VaultFormat.isVideo(message);
+            sheet.addView(sheetAction(ctx,
+                    playable ? VaultIcons.Type.PLAY : VaultIcons.Type.FILE,
+                    playable ? VaultFormat.text("Play media", "Воспроизвести") : VaultFormat.text("Open media", "Открыть медиа"),
+                    colors.textPrimary, () -> {
+                        dialog.dismiss();
+                        openMedia(message);
+                    }));
         }
-        builder.setNeutralButton(VaultFormat.text("Open chat", "В чат"),
-                (d, w) -> openChat(message));
+        if (content != null && !content.isEmpty()) {
+            sheet.addView(sheetAction(ctx, VaultIcons.Type.COPY,
+                    VaultFormat.text("Copy text", "Копировать текст"),
+                    colors.textPrimary, () -> {
+                        dialog.dismiss();
+                        copyText(message);
+                    }));
+        }
+        sheet.addView(sheetAction(ctx, VaultIcons.Type.CHAT,
+                VaultFormat.text("Go to chat", "Перейти в чат"),
+                colors.textPrimary, () -> {
+                    dialog.dismiss();
+                    openChat(message);
+                }));
+        sheet.addView(sheetAction(ctx, VaultIcons.Type.SEARCH,
+                filterDialogId == message.dialogId()
+                        ? VaultFormat.text("Show all chats", "Показать все чаты")
+                        : VaultFormat.text("Filter by this chat", "Только из этого чата"),
+                colors.textPrimary, () -> {
+                    dialog.dismiss();
+                    if (filterDialogId == message.dialogId()) {
+                        clearChatFilter();
+                    } else {
+                        filterByChat(message.dialogId());
+                    }
+                }));
+        sheet.addView(sheetAction(ctx, VaultIcons.Type.TRASH,
+                VaultFormat.text("Delete from vault", "Удалить из хранилища"),
+                colors.danger, () -> {
+                    dialog.dismiss();
+                    confirmDelete(message);
+                }));
 
-        AlertDialog dialog = builder.create();
+        dialog.setContentView(sheet);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setGravity(Gravity.BOTTOM);
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         dialog.show();
+    }
+
+    private View sheetAction(Context ctx, VaultIcons.Type iconType, String label, int color, Runnable action) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(18), dp(13), dp(18), dp(13));
+        row.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(colors.ripple), null, new ColorDrawable(Color.WHITE)));
+
+        ImageView icon = new ImageView(ctx);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setImageDrawable(VaultIcons.of(iconType, color, density()));
+        row.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+
+        TextView text = new TextView(ctx);
+        text.setText(label);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        text.setTextColor(color);
+        text.setPadding(dp(20), 0, 0, 0);
+        row.addView(text, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        row.setOnClickListener(v -> action.run());
+        return row;
     }
 
     private void openMedia(GhostMessage message) {
@@ -1188,7 +1340,7 @@ public final class VaultArchiveScreen implements PluginScreen {
             return;
         }
         if (!VaultFormat.isImage(message)) {
-            showDetails(message);
+            showMessageSheet(message);
             return;
         }
         execute(() -> {
@@ -1215,7 +1367,7 @@ public final class VaultArchiveScreen implements PluginScreen {
         Context ctx = context.context();
         LinearLayout layout = new LinearLayout(ctx);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(colors.dark ? 0xFF0B0E12 : colors.cardBg);
+        layout.setBackgroundColor(colors.dark ? 0xFF0B0E12 : colors.dialogBg);
 
         ImageView image = new ImageView(ctx);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1507,7 +1659,7 @@ public final class VaultArchiveScreen implements PluginScreen {
     private ImageView iconButton(Context ctx, VaultIcons.Type type) {
         ImageView button = new ImageView(ctx);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int pad = dp(10);
+        int pad = dp(11);
         button.setPadding(pad, pad, pad, pad);
         button.setImageDrawable(VaultIcons.of(type, colors.barText, density()));
         GradientDrawable mask = new GradientDrawable();
@@ -1577,6 +1729,9 @@ public final class VaultArchiveScreen implements PluginScreen {
     @Override
     public void onResume() {
         applyInsets();
+        if (root != null) {
+            root.post(this::reconcileTopInset);
+        }
     }
 
     @Override
@@ -1676,7 +1831,7 @@ public final class VaultArchiveScreen implements PluginScreen {
             if (item.type == TYPE_DAY_HEADER) {
                 return bindHeader(convertView, item.dayLabel);
             }
-            return bindCard(convertView, item.message);
+            return bindRow(convertView, item.message, item.showDivider);
         }
 
         private View bindHeader(View convertView, String label) {
@@ -1685,50 +1840,35 @@ public final class VaultArchiveScreen implements PluginScreen {
                 text = (TextView) convertView.getTag();
             } else {
                 FrameLayout wrap = new FrameLayout(ctx);
-                wrap.setPadding(dp(12), dp(10), dp(12), dp(4));
+                wrap.setPadding(dp(16), dp(7), dp(16), dp(7));
                 text = new TextView(ctx);
-                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 text.setTypeface(Typeface.DEFAULT_BOLD);
-                text.setPadding(dp(12), dp(4), dp(12), dp(4));
                 wrap.addView(text, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 wrap.setTag(text);
                 convertView = wrap;
             }
+            convertView.setBackgroundColor(colors.sectionBg);
             text.setText(label);
             text.setTextColor(colors.textSecondary);
-            GradientDrawable pill = new GradientDrawable();
-            pill.setCornerRadius(dp(12));
-            pill.setColor(withAlpha(colors.textSecondary, colors.dark ? 32 : 20));
-            text.setBackground(pill);
             return convertView;
         }
 
-        private View bindCard(View convertView, GhostMessage message) {
-            CardHolder holder;
-            if (convertView != null && convertView.getTag() instanceof CardHolder) {
-                holder = (CardHolder) convertView.getTag();
+        private View bindRow(View convertView, GhostMessage message, boolean showDivider) {
+            RowHolder holder;
+            if (convertView != null && convertView.getTag() instanceof RowHolder) {
+                holder = (RowHolder) convertView.getTag();
             } else {
-                holder = createCardHolder();
-                convertView = holder.outer;
+                holder = createRowHolder();
+                convertView = holder.root;
                 convertView.setTag(holder);
             }
 
-            GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setCornerRadius(dp(14));
-            cardBg.setColor(colors.cardBg);
-            cardBg.setStroke(Math.max(1, dp(0.75f)), colors.cardStroke);
-            holder.card.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(colors.ripple), cardBg, cardBg));
+            holder.content.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(colors.ripple), null, new ColorDrawable(Color.WHITE)));
 
             String chatTitle = resolveDialogTitle(message.dialogId());
-            String sender = message.outgoing()
-                    ? VaultFormat.text("You", "Вы")
-                    : message.senderName();
-            if (sender == null || sender.isEmpty()) {
-                sender = String.valueOf(message.senderId());
-            }
-
             GradientDrawable avatarBg = new GradientDrawable();
             avatarBg.setShape(GradientDrawable.OVAL);
             avatarBg.setColor(VaultFormat.avatarColor(message.dialogId()));
@@ -1741,46 +1881,22 @@ public final class VaultArchiveScreen implements PluginScreen {
             holder.time.setText(VaultFormat.formatTime(message.date()));
             holder.time.setTextColor(colors.textSecondary);
 
-            boolean showSender = message.outgoing() || !sender.equals(chatTitle);
-            StringBuilder metaBuilder = new StringBuilder();
-            if (showSender) {
-                metaBuilder.append(sender).append(" · ");
-            }
-            metaBuilder.append(VaultFormat.kindLabel(message));
-            if (message.hasMedia()) {
-                metaBuilder.append(" · ").append(VaultFormat.formatBytes(message.mediaSize()));
-            }
-            holder.meta.setText(metaBuilder.toString());
-            holder.meta.setTextColor(colors.textSecondary);
-
-            holder.badge.setVisibility(message.outgoing() ? View.VISIBLE : View.GONE);
-            if (message.outgoing()) {
-                holder.badge.setText(VaultFormat.text("You", "Вы"));
-                holder.badge.setTextColor(colors.accent);
-                GradientDrawable badgeBg = new GradientDrawable();
-                badgeBg.setCornerRadius(dp(8));
-                badgeBg.setColor(colors.accentSoft);
-                holder.badge.setBackground(badgeBg);
-            }
+            holder.preview.setText(buildPreview(message, chatTitle));
+            holder.preview.setTextColor(colors.textSecondary);
 
             boolean showThumb = message.hasMedia()
                     && (VaultFormat.isImage(message) || VaultFormat.isVideo(message));
-            boolean showAudio = message.hasMedia() && VaultFormat.isAudio(message);
-            boolean showFile = message.hasMedia() && !showThumb && !showAudio
-                    && !VaultFormat.isAnimatedSticker(message);
-
             if (showThumb) {
                 holder.thumbFrame.setVisibility(View.VISIBLE);
                 GradientDrawable placeholder = new GradientDrawable();
-                placeholder.setCornerRadius(dp(10));
-                placeholder.setColor(withAlpha(colors.textSecondary, colors.dark ? 30 : 18));
+                placeholder.setCornerRadius(dp(8));
+                placeholder.setColor(withAlpha(colors.textSecondary, colors.dark ? 30 : 20));
                 holder.thumbFrame.setBackground(placeholder);
                 holder.thumbImage.setScaleType(message.kind() == MessageKind.STICKER
                         ? ImageView.ScaleType.FIT_CENTER
                         : ImageView.ScaleType.CENTER_CROP);
                 bindThumbnail(holder.thumbImage, message);
-                boolean isVideo = VaultFormat.isVideo(message);
-                holder.playOverlay.setVisibility(isVideo ? View.VISIBLE : View.GONE);
+                holder.playOverlay.setVisibility(VaultFormat.isVideo(message) ? View.VISIBLE : View.GONE);
                 holder.thumbFrame.setOnClickListener(v -> openMedia(message));
             } else {
                 holder.thumbFrame.setVisibility(View.GONE);
@@ -1788,163 +1904,120 @@ public final class VaultArchiveScreen implements PluginScreen {
                 holder.thumbImage.setImageDrawable(null);
             }
 
-            if (showAudio || showFile) {
-                holder.attachmentRow.setVisibility(View.VISIBLE);
-                GradientDrawable attBg = new GradientDrawable();
-                attBg.setCornerRadius(dp(10));
-                attBg.setColor(withAlpha(colors.accent, colors.dark ? 26 : 14));
-                holder.attachmentRow.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(colors.ripple), attBg, attBg));
-                GradientDrawable iconCircle = new GradientDrawable();
-                iconCircle.setShape(GradientDrawable.OVAL);
-                iconCircle.setColor(colors.accent);
-                holder.attachmentIcon.setBackground(iconCircle);
-                holder.attachmentIcon.setImageDrawable(VaultIcons.of(
-                        showAudio ? VaultIcons.Type.PLAY : VaultIcons.Type.FILE,
-                        Color.WHITE, density()));
-                String attTitle = showAudio
-                        ? VaultFormat.text("Voice message", "Голосовое сообщение")
-                        : (message.mediaName() != null && !message.mediaName().isEmpty()
-                                ? message.mediaName()
-                                : VaultFormat.kindLabel(message));
-                holder.attachmentTitle.setText(attTitle);
-                holder.attachmentTitle.setTextColor(colors.textPrimary);
-                holder.attachmentSubtitle.setText(VaultFormat.formatBytes(message.mediaSize()));
-                holder.attachmentSubtitle.setTextColor(colors.textSecondary);
-                holder.attachmentRow.setOnClickListener(v -> openMedia(message));
-            } else {
-                holder.attachmentRow.setVisibility(View.GONE);
-            }
-
-            String content = messageContentText(message);
-            if (content != null && !content.isEmpty()) {
-                holder.body.setVisibility(View.VISIBLE);
-                holder.body.setText(content);
-                holder.body.setTextColor(colors.textPrimary);
-            } else if (!showThumb && !showAudio && !showFile) {
-                holder.body.setVisibility(View.VISIBLE);
-                String placeholderText = VaultFormat.isAnimatedSticker(message)
-                        ? VaultFormat.text("Animated sticker", "Анимированный стикер")
-                        : VaultFormat.kindLabel(message);
-                holder.body.setText(placeholderText);
-                holder.body.setTextColor(colors.textSecondary);
-            } else {
-                holder.body.setVisibility(View.GONE);
-            }
-
             holder.divider.setBackgroundColor(colors.divider);
+            holder.divider.setVisibility(showDivider ? View.VISIBLE : View.GONE);
 
-            boolean hasMedia = message.hasMedia();
-            boolean hasText = content != null && !content.isEmpty();
-
-            holder.openMediaBtn.setVisibility(hasMedia ? View.VISIBLE : View.GONE);
-            if (hasMedia) {
-                holder.openMediaBtn.setText(showAudio || VaultFormat.isVideo(message)
-                        ? VaultFormat.text("Play", "Открыть")
-                        : VaultFormat.text("Media", "Медиа"));
-                holder.openMediaBtn.setTextColor(colors.accent);
-                holder.openMediaBtn.setBackground(pillRipple(Color.TRANSPARENT, dp(10)));
-                holder.openMediaBtn.setOnClickListener(v -> openMedia(message));
-            }
-
-            holder.copyBtn.setVisibility(hasText ? View.VISIBLE : View.GONE);
-            if (hasText) {
-                holder.copyBtn.setText(VaultFormat.text("Copy", "Копировать"));
-                holder.copyBtn.setTextColor(colors.textSecondary);
-                holder.copyBtn.setBackground(pillRipple(Color.TRANSPARENT, dp(10)));
-                holder.copyBtn.setOnClickListener(v -> copyText(message));
-            }
-
-            holder.openChatBtn.setText(VaultFormat.text("Chat", "В чат"));
-            holder.openChatBtn.setTextColor(colors.textSecondary);
-            holder.openChatBtn.setBackground(pillRipple(Color.TRANSPARENT, dp(10)));
-            holder.openChatBtn.setOnClickListener(v -> openChat(message));
-
-            holder.deleteBtn.setText(VaultFormat.text("Delete", "Удалить"));
-            holder.deleteBtn.setTextColor(colors.danger);
-            holder.deleteBtn.setBackground(pillRipple(Color.TRANSPARENT, dp(10)));
-            holder.deleteBtn.setOnClickListener(v -> confirmDelete(message));
-
-            holder.headerRow.setOnClickListener(v -> {
-                if (filterDialogId == message.dialogId()) {
-                    clearChatFilter();
-                } else {
-                    filterByChat(message.dialogId());
-                }
+            holder.content.setOnClickListener(v -> showMessageSheet(message));
+            holder.content.setOnLongClickListener(v -> {
+                showMessageSheet(message);
+                return true;
             });
-            holder.card.setOnClickListener(v -> showDetails(message));
 
-            return holder.outer;
+            return holder.root;
         }
 
-        private CardHolder createCardHolder() {
-            CardHolder h = new CardHolder();
-            h.outer = new FrameLayout(ctx);
-            h.outer.setPadding(dp(12), dp(4), dp(12), dp(4));
-
-            h.card = new LinearLayout(ctx);
-            h.card.setOrientation(LinearLayout.VERTICAL);
-            h.card.setPadding(dp(14), dp(12), dp(14), dp(8));
-            if (Build.VERSION.SDK_INT >= 21) {
-                h.card.setElevation(dp(1));
+        private CharSequence buildPreview(GhostMessage message, String chatTitle) {
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            String sender = message.outgoing()
+                    ? VaultFormat.text("You", "Вы")
+                    : message.senderName();
+            if (sender != null && !sender.isEmpty() && (message.outgoing() || !sender.equals(chatTitle))) {
+                sb.append(sender).append(": ");
+                int spanColor = message.outgoing() ? colors.accent : colors.textPrimary;
+                sb.setSpan(new ForegroundColorSpan(spanColor), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
 
-            h.headerRow = new LinearLayout(ctx);
-            h.headerRow.setOrientation(LinearLayout.HORIZONTAL);
-            h.headerRow.setGravity(Gravity.CENTER_VERTICAL);
+            String text = messageContentText(message);
+            if (message.hasMedia()) {
+                int labelStart = sb.length();
+                String kind = VaultFormat.kindLabel(message);
+                if (message.kind() == MessageKind.FILE && message.mediaName() != null
+                        && !message.mediaName().isEmpty()) {
+                    sb.append(message.mediaName());
+                } else {
+                    sb.append(kind);
+                }
+                if (text == null || text.isEmpty()) {
+                    if (message.mediaSize() > 0) {
+                        sb.append(" · ").append(VaultFormat.formatBytes(message.mediaSize()));
+                    }
+                    sb.setSpan(new ForegroundColorSpan(colors.accent),
+                            labelStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                } else {
+                    sb.setSpan(new ForegroundColorSpan(colors.accent),
+                            labelStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    sb.append(", ").append(text);
+                }
+            } else if (text != null && !text.isEmpty()) {
+                sb.append(text);
+            } else {
+                int labelStart = sb.length();
+                sb.append(VaultFormat.isAnimatedSticker(message)
+                        ? VaultFormat.text("Animated sticker", "Анимированный стикер")
+                        : VaultFormat.kindLabel(message));
+                sb.setSpan(new ForegroundColorSpan(colors.accent),
+                        labelStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            return sb;
+        }
+
+        private RowHolder createRowHolder() {
+            RowHolder h = new RowHolder();
+            h.root = new LinearLayout(ctx);
+            h.root.setOrientation(LinearLayout.VERTICAL);
+
+            h.content = new LinearLayout(ctx);
+            h.content.setOrientation(LinearLayout.HORIZONTAL);
+            h.content.setGravity(Gravity.CENTER_VERTICAL);
+            h.content.setPadding(dp(12), dp(10), dp(14), dp(10));
 
             h.avatar = new TextView(ctx);
             h.avatar.setGravity(Gravity.CENTER);
             h.avatar.setTextColor(Color.WHITE);
-            h.avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            h.avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             h.avatar.setTypeface(Typeface.DEFAULT_BOLD);
-            h.headerRow.addView(h.avatar, new LinearLayout.LayoutParams(dp(36), dp(36)));
+            h.content.addView(h.avatar, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-            LinearLayout headerText = new LinearLayout(ctx);
-            headerText.setOrientation(LinearLayout.VERTICAL);
-            headerText.setPadding(dp(10), 0, dp(8), 0);
+            LinearLayout textCol = new LinearLayout(ctx);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            textCol.setPadding(dp(12), 0, dp(8), 0);
+
+            LinearLayout topLine = new LinearLayout(ctx);
+            topLine.setOrientation(LinearLayout.HORIZONTAL);
+            topLine.setGravity(Gravity.CENTER_VERTICAL);
 
             h.chatTitle = new TextView(ctx);
-            h.chatTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            h.chatTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             h.chatTitle.setTypeface(Typeface.DEFAULT_BOLD);
             h.chatTitle.setSingleLine(true);
             h.chatTitle.setEllipsize(TextUtils.TruncateAt.END);
-            headerText.addView(h.chatTitle);
-
-            h.meta = new TextView(ctx);
-            h.meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            h.meta.setSingleLine(true);
-            h.meta.setEllipsize(TextUtils.TruncateAt.END);
-            headerText.addView(h.meta);
-
-            h.headerRow.addView(headerText, new LinearLayout.LayoutParams(
+            topLine.addView(h.chatTitle, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            LinearLayout rightMeta = new LinearLayout(ctx);
-            rightMeta.setOrientation(LinearLayout.VERTICAL);
-            rightMeta.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-
             h.time = new TextView(ctx);
-            h.time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            rightMeta.addView(h.time, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            h.badge = new TextView(ctx);
-            h.badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-            h.badge.setTypeface(Typeface.DEFAULT_BOLD);
-            h.badge.setPadding(dp(6), dp(1.5f), dp(6), dp(1.5f));
-            LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+            h.time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            badgeLp.topMargin = dp(3);
-            rightMeta.addView(h.badge, badgeLp);
+            timeLp.leftMargin = dp(8);
+            topLine.addView(h.time, timeLp);
 
-            h.headerRow.addView(rightMeta, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            textCol.addView(topLine);
 
-            h.card.addView(h.headerRow);
+            h.preview = new TextView(ctx);
+            h.preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            h.preview.setLineSpacing(dp(1.5f), 1f);
+            h.preview.setMaxLines(3);
+            h.preview.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            prevLp.topMargin = dp(2);
+            textCol.addView(h.preview, prevLp);
+
+            h.content.addView(textCol, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             h.thumbFrame = new FrameLayout(ctx);
-            int cornerPx = dp(10);
+            int cornerPx = dp(8);
             h.thumbFrame.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
@@ -1952,9 +2025,6 @@ public final class VaultArchiveScreen implements PluginScreen {
                 }
             });
             h.thumbFrame.setClipToOutline(true);
-            LinearLayout.LayoutParams thumbLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(164));
-            thumbLp.topMargin = dp(10);
             h.thumbImage = new ImageView(ctx);
             h.thumbFrame.addView(h.thumbImage, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1964,110 +2034,35 @@ public final class VaultArchiveScreen implements PluginScreen {
             playCircle.setShape(GradientDrawable.OVAL);
             playCircle.setColor(0x99000000);
             h.playOverlay.setBackground(playCircle);
-            int playPad = dp(11);
-            h.playOverlay.setPadding(playPad, playPad, playPad - dp(2), playPad);
+            int playPad = dp(6);
+            h.playOverlay.setPadding(playPad, playPad, playPad - dp(1), playPad);
             h.playOverlay.setImageDrawable(VaultIcons.of(VaultIcons.Type.VIDEO_PLAY, Color.WHITE, density()));
             h.thumbFrame.addView(h.playOverlay, new FrameLayout.LayoutParams(
-                    dp(46), dp(46), Gravity.CENTER));
-            h.card.addView(h.thumbFrame, thumbLp);
+                    dp(24), dp(24), Gravity.CENTER));
+            h.content.addView(h.thumbFrame, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-            h.attachmentRow = new LinearLayout(ctx);
-            h.attachmentRow.setOrientation(LinearLayout.HORIZONTAL);
-            h.attachmentRow.setGravity(Gravity.CENTER_VERTICAL);
-            h.attachmentRow.setPadding(dp(10), dp(9), dp(12), dp(9));
-            LinearLayout.LayoutParams attLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            attLp.topMargin = dp(10);
-            h.attachmentIcon = new ImageView(ctx);
-            h.attachmentIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int attPad = dp(9);
-            h.attachmentIcon.setPadding(attPad, attPad, attPad, attPad);
-            h.attachmentRow.addView(h.attachmentIcon, new LinearLayout.LayoutParams(dp(36), dp(36)));
-            LinearLayout attText = new LinearLayout(ctx);
-            attText.setOrientation(LinearLayout.VERTICAL);
-            attText.setPadding(dp(10), 0, 0, 0);
-            h.attachmentTitle = new TextView(ctx);
-            h.attachmentTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            h.attachmentTitle.setTypeface(Typeface.DEFAULT_BOLD);
-            h.attachmentTitle.setSingleLine(true);
-            h.attachmentTitle.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            attText.addView(h.attachmentTitle);
-            h.attachmentSubtitle = new TextView(ctx);
-            h.attachmentSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            attText.addView(h.attachmentSubtitle);
-            h.attachmentRow.addView(attText, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            h.card.addView(h.attachmentRow, attLp);
-
-            h.body = new TextView(ctx);
-            h.body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            h.body.setLineSpacing(dp(2.5f), 1f);
-            h.body.setMaxLines(6);
-            h.body.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bodyLp.topMargin = dp(9);
-            h.card.addView(h.body, bodyLp);
+            h.root.addView(h.content, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             h.divider = new View(ctx);
             LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f)));
-            divLp.topMargin = dp(10);
-            divLp.bottomMargin = dp(2);
-            h.card.addView(h.divider, divLp);
-
-            LinearLayout actions = new LinearLayout(ctx);
-            actions.setOrientation(LinearLayout.HORIZONTAL);
-            actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-
-            h.openMediaBtn = actionButton(ctx);
-            h.copyBtn = actionButton(ctx);
-            h.openChatBtn = actionButton(ctx);
-            h.deleteBtn = actionButton(ctx);
-
-            actions.addView(h.openMediaBtn);
-            actions.addView(h.copyBtn);
-            actions.addView(h.openChatBtn);
-            actions.addView(h.deleteBtn);
-            h.card.addView(actions, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            h.outer.addView(h.card, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            divLp.leftMargin = dp(72);
+            h.root.addView(h.divider, divLp);
             return h;
-        }
-
-        private TextView actionButton(Context ctx) {
-            TextView button = new TextView(ctx);
-            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            button.setTypeface(Typeface.DEFAULT_BOLD);
-            button.setPadding(dp(10), dp(7), dp(10), dp(7));
-            button.setSingleLine(true);
-            return button;
         }
     }
 
-    private static final class CardHolder {
-        FrameLayout outer;
-        LinearLayout card;
-        LinearLayout headerRow;
+    private static final class RowHolder {
+        LinearLayout root;
+        LinearLayout content;
         TextView avatar;
         TextView chatTitle;
-        TextView badge;
-        TextView meta;
         TextView time;
+        TextView preview;
         FrameLayout thumbFrame;
         ImageView thumbImage;
         ImageView playOverlay;
-        LinearLayout attachmentRow;
-        ImageView attachmentIcon;
-        TextView attachmentTitle;
-        TextView attachmentSubtitle;
-        TextView body;
         View divider;
-        TextView openMediaBtn;
-        TextView copyBtn;
-        TextView openChatBtn;
-        TextView deleteBtn;
     }
 }
