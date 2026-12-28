@@ -45,6 +45,7 @@ periodic cleanup.
 - `messages.read` — receives deleted message events.
 - `messages.deleted` — keeps deleted messages and reads the local vault.
 - `chats.read` — chat titles in the archive.
+- `accounts.list` — detects the active account for the archive.
 
 ## Requirements
 

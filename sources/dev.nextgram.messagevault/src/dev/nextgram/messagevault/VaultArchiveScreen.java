@@ -43,7 +43,14 @@ final class VaultArchiveScreen extends AbstractSettingsScreen {
                     "Хранилище удалённых сообщений недоступно.")).build();
         }
 
-        int account = plugin.accounts().current();
+        int account;
+        try {
+            account = plugin.accounts().current();
+        } catch (PermissionDeniedException | LinkageError unavailable) {
+            return spec.infoRow(text(
+                    "Grant the Accounts list permission to browse deleted messages.",
+                    "Разрешите доступ к списку аккаунтов, чтобы просматривать удалённые сообщения.")).build();
+        }
         if (account < 0) {
             return spec.infoRow(text(
                     "Open a Telegram account and try again.",

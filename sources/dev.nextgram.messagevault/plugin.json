@@ -3,8 +3,8 @@
   "formatVersion": 1,
   "id": "dev.nextgram.messagevault",
   "name": "Message Vault",
-  "version": "1.0.5",
-  "versionCode": 6,
+  "version": "1.0.6",
+  "versionCode": 7,
   "kind": "code",
   "api": 1,
   "minHost": ">=13.4.6",
@@ -25,7 +25,8 @@
     "ui.settings",
     "messages.read",
     "messages.deleted",
-    "chats.read"
+    "chats.read",
+    "accounts.list"
   ],
   "localization": {
     "ru": {
