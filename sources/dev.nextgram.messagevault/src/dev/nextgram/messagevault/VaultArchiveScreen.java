@@ -1,6 +1,5 @@
 package dev.nextgram.messagevault;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -1038,17 +1037,13 @@ public final class VaultArchiveScreen implements PluginScreen {
     }
 
     private void confirmDelete(GhostMessage message) {
-        if (context == null) {
-            return;
-        }
-        new AlertDialog.Builder(context.context())
-                .setTitle(VaultFormat.text("Delete message?", "Удалить сообщение?"))
-                .setMessage(VaultFormat.text(
+        showConfirmDialog(
+                VaultFormat.text("Delete message?", "Удалить сообщение?"),
+                VaultFormat.text(
                         "It will be permanently removed from the vault.",
-                        "Оно будет навсегда удалено из хранилища."))
-                .setNegativeButton(VaultFormat.text("Cancel", "Отмена"), null)
-                .setPositiveButton(VaultFormat.text("Delete", "Удалить"), (dialog, which) -> delete(message))
-                .show();
+                        "Оно будет навсегда удалено из хранилища."),
+                VaultFormat.text("Delete", "Удалить"),
+                () -> delete(message));
     }
 
     private void confirmClearVault() {
@@ -1059,28 +1054,104 @@ public final class VaultArchiveScreen implements PluginScreen {
             toast(VaultFormat.text("Vault is already empty", "Хранилище уже пусто"));
             return;
         }
-        new AlertDialog.Builder(context.context())
-                .setTitle(VaultFormat.text("Clear vault?", "Очистить хранилище?"))
-                .setMessage(VaultFormat.text(
+        showConfirmDialog(
+                VaultFormat.text("Clear vault?", "Очистить хранилище?"),
+                VaultFormat.text(
                         "All saved deleted messages and media files will be removed.",
-                        "Все сохранённые удалённые сообщения и медиафайлы будут удалены."))
-                .setNegativeButton(VaultFormat.text("Cancel", "Отмена"), null)
-                .setPositiveButton(VaultFormat.text("Clear", "Очистить"), (dialog, which) ->
-                        host.clear().thenRun(() -> mainHandler.post(() -> {
-                            if (context == null) {
-                                return;
-                            }
-                            if (thumbCache != null) {
-                                thumbCache.evictAll();
-                            }
-                            loadedMessages.clear();
-                            currentStats = new GhostStats(0, 0, 0, 0);
-                            hasMore = false;
-                            loadedOffset = 0;
-                            toast(VaultFormat.text("Vault cleared", "Хранилище очищено"));
-                            rebuildDisplayItems(true);
-                        })))
-                .show();
+                        "Все сохранённые удалённые сообщения и медиафайлы будут удалены."),
+                VaultFormat.text("Clear", "Очистить"),
+                () -> host.clear().thenRun(() -> mainHandler.post(() -> {
+                    if (context == null) {
+                        return;
+                    }
+                    if (thumbCache != null) {
+                        thumbCache.evictAll();
+                    }
+                    loadedMessages.clear();
+                    currentStats = new GhostStats(0, 0, 0, 0);
+                    hasMore = false;
+                    loadedOffset = 0;
+                    toast(VaultFormat.text("Vault cleared", "Хранилище очищено"));
+                    rebuildDisplayItems(true);
+                })));
+    }
+
+    private void showConfirmDialog(String title, String message, String positiveLabel, Runnable onConfirm) {
+        if (context == null) {
+            return;
+        }
+        Context ctx = context.context();
+        Dialog dialog = new Dialog(ctx);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(20), dp(22), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(16));
+        bg.setColor(colors.dialogBg);
+        box.setBackground(bg);
+
+        TextView titleView = new TextView(ctx);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextColor(colors.textPrimary);
+        box.addView(titleView);
+
+        TextView bodyView = new TextView(ctx);
+        bodyView.setText(message);
+        bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        bodyView.setTextColor(colors.textSecondary);
+        bodyView.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bodyLp.topMargin = dp(10);
+        bodyLp.bottomMargin = dp(14);
+        box.addView(bodyView, bodyLp);
+
+        LinearLayout buttons = new LinearLayout(ctx);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        TextView cancelBtn = dialogTextButton(ctx, VaultFormat.text("Cancel", "Отмена"), colors.accent);
+        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+        buttons.addView(cancelBtn);
+
+        TextView confirmBtn = dialogTextButton(ctx, positiveLabel, colors.danger);
+        LinearLayout.LayoutParams confirmLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        confirmLp.leftMargin = dp(6);
+        confirmBtn.setOnClickListener(v -> {
+            dialog.dismiss();
+            onConfirm.run();
+        });
+        buttons.addView(confirmBtn, confirmLp);
+        box.addView(buttons);
+
+        FrameLayout outer = new FrameLayout(ctx);
+        int side = dp(24);
+        outer.setPadding(side, 0, side, 0);
+        outer.addView(box, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setContentView(outer);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        dialog.show();
+    }
+
+    private TextView dialogTextButton(Context ctx, String label, int color) {
+        TextView btn = new TextView(ctx);
+        btn.setText(label);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setTextColor(color);
+        btn.setPadding(dp(14), dp(10), dp(14), dp(10));
+        btn.setBackground(pillRipple(Color.TRANSPARENT, dp(10)));
+        return btn;
     }
 
     private void delete(GhostMessage message) {
@@ -1365,60 +1436,81 @@ public final class VaultArchiveScreen implements PluginScreen {
 
     private void showImageDialog(GhostMessage message, Bitmap bitmap) {
         Context ctx = context.context();
-        LinearLayout layout = new LinearLayout(ctx);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(colors.dark ? 0xFF0B0E12 : colors.dialogBg);
+        Dialog dialog = new Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        FrameLayout viewer = new FrameLayout(ctx);
+        viewer.setBackgroundColor(Color.BLACK);
 
         ImageView image = new ImageView(ctx);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setAdjustViewBounds(true);
         image.setImageBitmap(bitmap);
-        FrameLayout imageWrap = new FrameLayout(ctx);
-        int pad = dp(8);
-        imageWrap.setPadding(pad, pad, pad, pad);
-        imageWrap.addView(image, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(380), Gravity.CENTER));
-        layout.addView(imageWrap);
+        viewer.addView(image, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+
+        LinearLayout header = buildMediaTopBar(ctx, message, dialog::dismiss);
+        viewer.addView(header, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
         String caption = message.caption();
+        TextView capView = null;
         if (caption != null && !caption.isEmpty()) {
-            TextView capView = new TextView(ctx);
+            capView = new TextView(ctx);
             capView.setText(caption);
-            capView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            capView.setTextColor(colors.textPrimary);
-            capView.setPadding(dp(16), dp(4), dp(16), dp(12));
-            layout.addView(capView);
+            capView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            capView.setTextColor(Color.WHITE);
+            capView.setLineSpacing(dp(2), 1f);
+            capView.setPadding(dp(16), dp(14), dp(16), Math.max(dp(18), lastBottomInset + dp(12)));
+            GradientDrawable scrim = new GradientDrawable(
+                    GradientDrawable.Orientation.BOTTOM_TOP,
+                    new int[]{0xCC000000, 0x00000000});
+            capView.setBackground(scrim);
+            viewer.addView(capView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         }
 
-        AlertDialog dialog = new AlertDialog.Builder(ctx)
-                .setView(layout)
-                .setPositiveButton(VaultFormat.text("Close", "Закрыть"), null)
-                .create();
+        final TextView captionRef = capView;
+        final boolean[] chromeVisible = {true};
+        viewer.setOnClickListener(v -> {
+            chromeVisible[0] = !chromeVisible[0];
+            int visibility = chromeVisible[0] ? View.VISIBLE : View.GONE;
+            header.setVisibility(visibility);
+            if (captionRef != null) {
+                captionRef.setVisibility(visibility);
+            }
+        });
+
+        dialog.setContentView(viewer);
+        configureFullscreenDialog(dialog);
         dialog.setOnDismissListener(d -> image.setImageDrawable(null));
         dialog.show();
     }
 
     private void openVideo(GhostMessage message, String path) {
         Context ctx = context.context();
-        FrameLayout frame = new FrameLayout(ctx);
-        frame.setBackgroundColor(Color.BLACK);
+        Dialog dialog = new Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        FrameLayout viewer = new FrameLayout(ctx);
+        viewer.setBackgroundColor(Color.BLACK);
 
         VideoView video = new VideoView(ctx);
         MediaController controller = new MediaController(ctx);
         controller.setAnchorView(video);
         video.setMediaController(controller);
         video.setVideoPath(path);
+        viewer.addView(video, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
 
         ProgressBar spinner = new ProgressBar(ctx);
-        frame.addView(video, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(340), Gravity.CENTER));
-        frame.addView(spinner, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER));
+        if (Build.VERSION.SDK_INT >= 21) {
+            spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
+        }
+        viewer.addView(spinner, new FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER));
 
-        AlertDialog dialog = new AlertDialog.Builder(ctx)
-                .setTitle(VaultFormat.kindLabel(message))
-                .setView(frame)
-                .setPositiveButton(VaultFormat.text("Close", "Закрыть"), null)
-                .create();
+        LinearLayout header = buildMediaTopBar(ctx, message, dialog::dismiss);
+        viewer.addView(header, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
         video.setOnPreparedListener(mp -> {
             spinner.setVisibility(View.GONE);
@@ -1430,11 +1522,77 @@ public final class VaultArchiveScreen implements PluginScreen {
             toast(VaultFormat.text("Could not play video.", "Не удалось воспроизвести видео."));
             return true;
         });
+
+        dialog.setContentView(viewer);
+        configureFullscreenDialog(dialog);
         dialog.setOnDismissListener(d -> {
             video.stopPlayback();
             video.suspend();
         });
         dialog.show();
+    }
+
+    private LinearLayout buildMediaTopBar(Context ctx, GhostMessage message, Runnable onClose) {
+        LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(4), Math.max(dp(10), lastTopInset), dp(8), dp(14));
+        GradientDrawable scrim = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xBB000000, 0x00000000});
+        bar.setBackground(scrim);
+
+        ImageView close = new ImageView(ctx);
+        close.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int pad = dp(11);
+        close.setPadding(pad, pad, pad, pad);
+        close.setImageDrawable(VaultIcons.of(VaultIcons.Type.BACK, Color.WHITE, density()));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.OVAL);
+        mask.setColor(Color.WHITE);
+        close.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), null, mask));
+        close.setOnClickListener(v -> onClose.run());
+        bar.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        LinearLayout titles = new LinearLayout(ctx);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setPadding(dp(8), 0, dp(8), 0);
+
+        String sender = message.outgoing()
+                ? VaultFormat.text("You", "Вы")
+                : (!message.senderName().isEmpty() ? message.senderName() : resolveDialogTitle(message.dialogId()));
+        TextView name = new TextView(ctx);
+        name.setText(sender);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(Color.WHITE);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        titles.addView(name);
+
+        TextView date = new TextView(ctx);
+        date.setText(VaultFormat.formatDateTime(message.date() * 1000L)
+                + (message.hasMedia() ? " · " + VaultFormat.formatBytes(message.mediaSize()) : ""));
+        date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        date.setTextColor(0xCCFFFFFF);
+        titles.addView(date);
+
+        bar.addView(titles, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return bar;
+    }
+
+    private void configureFullscreenDialog(Dialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null) {
+            return;
+        }
+        window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        if (Build.VERSION.SDK_INT >= 21) {
+            window.setStatusBarColor(0x88000000);
+            window.setNavigationBarColor(0x88000000);
+        }
     }
 
     private void openAudio(GhostMessage message, String path) {
@@ -1449,10 +1607,47 @@ public final class VaultArchiveScreen implements PluginScreen {
             return;
         }
 
+        Dialog dialog = new Dialog(ctx);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
         final int totalMs = Math.max(1, player.getDuration());
-        LinearLayout layout = new LinearLayout(ctx);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(20), dp(16), dp(20), dp(12));
+        LinearLayout sheet = new LinearLayout(ctx);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable sheetBg = new GradientDrawable();
+        sheetBg.setColor(colors.dialogBg);
+        float r = dp(18);
+        sheetBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        sheet.setBackground(sheetBg);
+        sheet.setPadding(dp(20), dp(10), dp(20), Math.max(dp(16), lastBottomInset + dp(10)));
+
+        View handle = new View(ctx);
+        GradientDrawable handleBg = new GradientDrawable();
+        handleBg.setCornerRadius(dp(2));
+        handleBg.setColor(withAlpha(colors.textSecondary, 90));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(36), dp(4));
+        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        handleLp.bottomMargin = dp(14);
+        sheet.addView(handle, handleLp);
+
+        TextView title = new TextView(ctx);
+        title.setText(VaultFormat.kindLabel(message));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(colors.textPrimary);
+        sheet.addView(title);
+
+        String subtitleText = resolveDialogTitle(message.dialogId())
+                + " · " + VaultFormat.formatDateTime(message.date() * 1000L);
+        TextView subtitle = new TextView(ctx);
+        subtitle.setText(subtitleText);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        subtitle.setTextColor(colors.textSecondary);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.topMargin = dp(2);
+        subLp.bottomMargin = dp(16);
+        sheet.addView(subtitle, subLp);
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1465,10 +1660,10 @@ public final class VaultArchiveScreen implements PluginScreen {
         playButton.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(0x44FFFFFF), circle, circle));
         playButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int btnPad = dp(10);
+        int btnPad = dp(11);
         playButton.setPadding(btnPad, btnPad, btnPad, btnPad);
         playButton.setImageDrawable(VaultIcons.of(VaultIcons.Type.PAUSE, Color.WHITE, density()));
-        row.addView(playButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        row.addView(playButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
 
         LinearLayout barCol = new LinearLayout(ctx);
         barCol.setOrientation(LinearLayout.VERTICAL);
@@ -1476,11 +1671,16 @@ public final class VaultArchiveScreen implements PluginScreen {
 
         SeekBar seekBar = new SeekBar(ctx);
         seekBar.setMax(totalMs);
+        if (Build.VERSION.SDK_INT >= 21) {
+            ColorStateList accentTint = ColorStateList.valueOf(colors.accent);
+            seekBar.setThumbTintList(accentTint);
+            seekBar.setProgressTintList(accentTint);
+        }
         barCol.addView(seekBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView timeView = new TextView(ctx);
-        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         timeView.setTextColor(colors.textSecondary);
         timeView.setText("0:00 / " + VaultFormat.formatDuration(totalMs));
         timeView.setPadding(dp(10), dp(2), 0, 0);
@@ -1488,7 +1688,18 @@ public final class VaultArchiveScreen implements PluginScreen {
 
         row.addView(barCol, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        layout.addView(row);
+        sheet.addView(row);
+
+        LinearLayout footer = new LinearLayout(ctx);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setGravity(Gravity.END);
+        LinearLayout.LayoutParams footLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        footLp.topMargin = dp(14);
+        TextView closeBtn = dialogTextButton(ctx, VaultFormat.text("Close", "Закрыть"), colors.accent);
+        closeBtn.setOnClickListener(v -> dialog.dismiss());
+        footer.addView(closeBtn);
+        sheet.addView(footer, footLp);
 
         final boolean[] released = {false};
         final boolean[] dragging = {false};
@@ -1561,11 +1772,13 @@ public final class VaultArchiveScreen implements PluginScreen {
             playButton.setImageDrawable(VaultIcons.of(VaultIcons.Type.PLAY, Color.WHITE, density()));
         });
 
-        AlertDialog dialog = new AlertDialog.Builder(ctx)
-                .setTitle(VaultFormat.kindLabel(message))
-                .setView(layout)
-                .setPositiveButton(VaultFormat.text("Close", "Закрыть"), null)
-                .create();
+        dialog.setContentView(sheet);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setGravity(Gravity.BOTTOM);
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         dialog.setOnDismissListener(d -> {
             released[0] = true;
             mainHandler.removeCallbacks(ticker[0]);
@@ -1639,7 +1852,7 @@ public final class VaultArchiveScreen implements PluginScreen {
             }
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = sample;
-            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            options.inPreferredConfig = Bitmap.Config.ARGB_8888;
             return BitmapFactory.decodeFile(path, options);
         } catch (Throwable ignored) {
             return null;
