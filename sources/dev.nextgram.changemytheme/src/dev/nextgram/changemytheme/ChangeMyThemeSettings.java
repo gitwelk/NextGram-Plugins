@@ -74,25 +74,6 @@ public final class ChangeMyThemeSettings extends AbstractSettingsScreen {
             context.ui().showBulletin(Strings.colorsReset());
             return;
         }
-        if (ThemeConfig.isColorKey(key)) {
-            ThemeConfig.Field field = ThemeConfig.fieldForStorageKey(key);
-            if (field == null) {
-                return;
-            }
-            Integer parsed = HexColor.parse(preferences.getString(key, null));
-            if (parsed == null) {
-                preferences.put(key, HexColor.format(
-                        field.defaultColor(ThemeConfig.preset(preferences))));
-                preferences.apply();
-                ThemeConfig.apply(context.plugin());
-                context.ui().showBulletin(Strings.invalidColor());
-                return;
-            }
-            preferences.put(key, HexColor.format(parsed));
-            preferences.apply();
-            ThemeConfig.apply(context.plugin());
-            return;
-        }
         if (ThemeConfig.KEY_WALLPAPER_BLUR.equals(key)) {
             applyBlur(context);
         }
@@ -104,10 +85,12 @@ public final class ChangeMyThemeSettings extends AbstractSettingsScreen {
             Iterable<ThemeConfig.Field> fields
     ) {
         for (ThemeConfig.Field field : fields) {
-            builder.textRow(
+            builder.buttonRow(
                     ThemeConfig.COLOR_PREFIX + field.key,
                     ThemeConfig.label(field),
-                    ThemeConfig.displayColor(preferences, field));
+                    ThemeConfig.displayColor(preferences, field),
+                    settings -> ColorPickerDialog.show(settings, field),
+                    null);
         }
     }
 

@@ -123,23 +123,6 @@ final class ThemeConfig {
         preferences.apply();
     }
 
-    static boolean isColorKey(String key) {
-        return key != null && key.startsWith(COLOR_PREFIX);
-    }
-
-    static Field fieldForStorageKey(String key) {
-        if (key == null || !key.startsWith(COLOR_PREFIX)) {
-            return null;
-        }
-        String suffix = key.substring(COLOR_PREFIX.length());
-        for (Field field : ALL) {
-            if (field.key.equals(suffix)) {
-                return field;
-            }
-        }
-        return null;
-    }
-
     static int clampBlur(int blur) {
         return Math.max(1, Math.min(100, blur));
     }

@@ -6,7 +6,9 @@ color is editable, and the chat wallpaper is imported from the device with its o
 ## Features
 
 - Four starting presets: Light, Dark, AMOLED and Midnight.
-- Hex input for 35 colors: window, header, dialogs, dividers, chat background, incoming
+- Visual color picker dialog with an interactive color wheel, brightness and opacity
+  sliders, live text preview for the edited field, editable hex input, and Cancel/Save
+  buttons for 35 colors: window, header, dialogs, dividers, chat background, incoming
   and outgoing bubbles, message text, service messages, bubble time, selected bubbles,
   reply lines and names, forwarded names, accent, links, buttons, badges and status
   colors.

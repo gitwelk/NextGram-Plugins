@@ -15,7 +15,7 @@ final class Strings {
     }
 
     static String subtitle() {
-        return ru() ? "Hex-цвета, обои и размытие" : "Hex colors, wallpaper and blur";
+        return ru() ? "Палитра цветов, обои и размытие" : "Color picker, wallpaper and blur";
     }
 
     static String sectionPreset() {
@@ -94,8 +94,8 @@ final class Strings {
 
     static String presetHint() {
         return ru()
-                ? "Пресет заполняет все цвета. После этого любой цвет можно изменить в hex-поле."
-                : "A preset fills every color. Every field can then be edited as hex.";
+                ? "Пресет заполняет все цвета. Любой цвет можно настроить в палитре или через hex."
+                : "A preset fills every color. Every field can be edited with the color wheel or hex.";
     }
 
     static String resetColors() {
@@ -152,6 +152,98 @@ final class Strings {
         return ru()
                 ? "Введите hex-цвет: #RRGGBB или #AARRGGBB"
                 : "Enter a hex color: #RRGGBB or #AARRGGBB";
+    }
+
+    static String cancel() {
+        return ru() ? "Отмена" : "Cancel";
+    }
+
+    static String save() {
+        return ru() ? "Сохранить" : "Save";
+    }
+
+    static String brightness() {
+        return ru() ? "Яркость" : "Brightness";
+    }
+
+    static String opacity() {
+        return ru() ? "Непрозрачность" : "Opacity";
+    }
+
+    static String previewSampleText() {
+        return ru() ? "Привет! Так выглядит текст" : "Hello! This is how text looks";
+    }
+
+    static String previewOutgoingText() {
+        return ru() ? "Выглядит отлично!" : "Looks great!";
+    }
+
+    static String previewSecondaryText() {
+        return ru() ? "Вторичный текст · 12:34" : "Secondary text · 12:34";
+    }
+
+    static String previewReplyAuthor() {
+        return ru() ? "Алексей" : "Alex";
+    }
+
+    static String previewReplyText() {
+        return ru() ? "Отличная идея!" : "Great idea!";
+    }
+
+    static String previewForwarded() {
+        return ru() ? "Переслано от: Алексей" : "Forwarded from: Alex";
+    }
+
+    static String previewService() {
+        return ru() ? "Сегодня" : "Today";
+    }
+
+    static String previewHeader() {
+        return "NextGram";
+    }
+
+    static String previewHeaderSub() {
+        return ru() ? "в сети" : "online";
+    }
+
+    static String previewButton() {
+        return ru() ? "Кнопка" : "Button";
+    }
+
+    static String previewChats() {
+        return ru() ? "Чаты" : "Chats";
+    }
+
+    static String previewDialogTitle() {
+        return ru() ? "Диалог" : "Dialog";
+    }
+
+    static String previewDialogBody() {
+        return ru() ? "Пример текста в диалоге" : "Sample dialog text";
+    }
+
+    static String previewLink() {
+        return "https://nextgram.app";
+    }
+
+    static String previewDisabled() {
+        return ru() ? "Неактивный элемент" : "Disabled item";
+    }
+
+    static String previewStatusDanger() {
+        return ru() ? "Ошибка действия" : "Action error";
+    }
+
+    static String previewStatusWarning() {
+        return ru() ? "Предупреждение" : "Warning message";
+    }
+
+    static String previewStatusSuccess() {
+        return ru() ? "Изменения сохранены" : "Changes saved";
+    }
+
+    static String previewSelection() {
+        return ru() ? "Выделенный текст" : "Selected text";
     }
 
     static String permissionRequired() {
