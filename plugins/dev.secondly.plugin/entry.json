@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.secondly.plugin",
+  "name": "Secondly",
+  "summary": "Adds seconds to message time and, separately, to online and last seen time.",
+  "category": "tools",
+  "tags": [
+    "time",
+    "seconds",
+    "messages",
+    "timestamps"
+  ],
+  "license": "GPL-2.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.secondly.plugin",
+  "authors": [
+    {
+      "name": "Secondly"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#2E86DE"
+  },
+  "releases": [
+    {
+      "version": "1.2.0",
+      "versionCode": 3,
+      "tag": "dev.secondly.plugin-v1.2.0",
+      "asset": "dev.secondly.plugin-1.2.0.ngp"
+    }
+  ]
+}

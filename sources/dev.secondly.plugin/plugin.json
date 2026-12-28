@@ -1,0 +1,19 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.secondly.plugin",
+  "name": "Secondly",
+  "version": "1.2.0",
+  "versionCode": 3,
+  "kind": "java",
+  "api": 1,
+  "minHost": ">=13.4.0",
+  "platforms": ["android"],
+  "entrypoints": { "android": "dev.secondly.plugin.SecondlyPlugin" },
+  "description": "Adds seconds to message time and, separately, to online / last seen time. Configurable in plugin settings.",
+  "author": { "name": "Secondly" },
+  "license": "GPL-2.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": ["ui.settings"],
+  "localization": { "ru": { "name": "Секунда в секунду", "description": "Показывает секунды во времени сообщений и отдельно — во времени последнего визита. Настраивается в разделе плагина." } }
+}
