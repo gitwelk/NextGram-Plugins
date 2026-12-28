@@ -20,9 +20,12 @@ import dev.nextgram.plugin.v1.ui.SettingsEntry;
 
 public final class SesamePlugin extends AbstractNextGramPlugin {
 
+    static final String UNLOCK_ENABLED = "unlock_enabled";
     static final String SAVE_ENABLED = "save_enabled";
     static final String COPY_ENABLED = "copy_enabled";
     static final String SILENT = "silent";
+
+    static final boolean DEFAULT_UNLOCK_ENABLED = true;
 
     private PluginContext context;
     private ProtectedContentHost host;
@@ -41,6 +44,7 @@ public final class SesamePlugin extends AbstractNextGramPlugin {
                 .icon(IconRef.asset("assets/icon.png"))
                 .screen(SesameSettings::new)
                 .build());
+        apply(context);
         if (host == null) {
             return;
         }
@@ -65,9 +69,26 @@ public final class SesamePlugin extends AbstractNextGramPlugin {
     }
 
     @Override
+    public void onStart() {
+        apply(context);
+    }
+
+    @Override
     public void onUnload() {
         context = null;
         host = null;
+    }
+
+    static void apply(PluginContext context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            ProtectedContentHost protectedContent = context.require(ProtectedContentHost.class);
+            boolean unlock = context.storage().global().getBoolean(UNLOCK_ENABLED, DEFAULT_UNLOCK_ENABLED);
+            protectedContent.setUnlockEnabled(unlock);
+        } catch (PermissionDeniedException | LinkageError unavailable) {
+        }
     }
 
     private boolean visible(MessageSnapshot message, boolean saveOnly) {
@@ -124,11 +145,11 @@ public final class SesamePlugin extends AbstractNextGramPlugin {
         }
         destination
                 .thenCompose(selected -> {
-                    if (selected == null || selected <= 0) {
+                    if (selected == null || selected == 0) {
                         return CompletableFuture.completedFuture(Collections.emptyList());
                     }
                     if (selected == message.dialogId()) {
-                        action.ui().showToast(Strings.sameChat());
+                        action.plugin().scheduler().runOnMain(() -> action.ui().showToast(Strings.sameChat()));
                         return CompletableFuture.completedFuture(Collections.emptyList());
                     }
                     return host.copyMessages(CopyRequest.builder()

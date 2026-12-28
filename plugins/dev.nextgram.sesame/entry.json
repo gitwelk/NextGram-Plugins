@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "dev.nextgram.sesame",
   "name": "Sesame",
-  "summary": "Saves media and copies text or media from chats that restrict saving and forwarding.",
+  "summary": "Unlocks restricted chats and saves or copies protected content.",
   "category": "tools",
   "tags": [
     "protected-content",

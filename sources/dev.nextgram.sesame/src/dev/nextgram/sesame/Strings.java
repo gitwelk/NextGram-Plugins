@@ -12,8 +12,8 @@ final class Strings {
     }
 
     static String subtitle() {
-        return text("Save and forward protected content",
-                "Сохранение и пересылка защищённого контента");
+        return text("Unlock restricted chats and save protected content",
+                "Разблокировка ограниченных чатов и сохранение защищённого контента");
     }
 
     static String saveAction() {
@@ -51,6 +51,19 @@ final class Strings {
     static String unavailable() {
         return text("The protected-content permission is not granted",
                 "Разрешение на защищённый контент не выдано");
+    }
+
+    static String unlockSection() {
+        return text("Restrictions", "Ограничения");
+    }
+
+    static String unlockRow() {
+        return text("Unlock restricted chats", "Разблокировать ограниченные чаты");
+    }
+
+    static String unlockHint() {
+        return text("Save, forward, copy and take screenshots like in normal chats",
+                "Сохранять, пересылать, копировать и делать скриншоты как в обычных чатах");
     }
 
     static String actionsSection() {
@@ -93,13 +106,13 @@ final class Strings {
     }
 
     static String about() {
-        return text("Sesame saves media and copies text or media from chats that restrict saving and forwarding.",
-                "Sesame сохраняет медиа и копирует текст или медиа из чатов с запретом сохранения и пересылки.");
+        return text("Sesame removes client-side restrictions in chats that forbid saving, forwarding and copying, and adds message actions for protected content.",
+                "Sesame снимает клиентские ограничения в чатах с запретом сохранения, пересылки и копирования и добавляет действия для защищённого контента.");
     }
 
     static String limits() {
-        return text("Secret chats are excluded. Telegram can still reject a send, and the copy has no forward header.",
-                "Секретные чаты исключены. Telegram всё равно может отклонить отправку, а у копии нет пометки «переслано».");
+        return text("Secret chats stay locked. Forwarded protected messages are sent as copies without a forward header.",
+                "Секретные чаты остаются заблокированными. Защищённые сообщения пересылаются как копии без пометки «переслано».");
     }
 
     static String reset() {

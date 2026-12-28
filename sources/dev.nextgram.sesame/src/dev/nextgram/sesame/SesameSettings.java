@@ -7,6 +7,8 @@ import dev.nextgram.plugin.v1.ui.SettingsSpec;
 
 public final class SesameSettings extends AbstractSettingsScreen {
 
+    private SettingsContext context;
+
     @Override
     public CharSequence title() {
         return Strings.title();
@@ -14,7 +16,15 @@ public final class SesameSettings extends AbstractSettingsScreen {
 
     @Override
     public SettingsSpec build(SettingsContext context) {
+        this.context = context;
         return SettingsSpec.builder()
+                .section("unlock", Strings.unlockSection())
+                .switchRow(
+                        SesamePlugin.UNLOCK_ENABLED,
+                        Strings.unlockRow(),
+                        Strings.unlockHint(),
+                        SesamePlugin.DEFAULT_UNLOCK_ENABLED,
+                        IconRef.host("msg_permissions"))
                 .section("actions", Strings.actionsSection())
                 .switchRow(
                         SesamePlugin.SAVE_ENABLED,
@@ -46,9 +56,17 @@ public final class SesameSettings extends AbstractSettingsScreen {
                 .build();
     }
 
+    @Override
+    public void onChanged(String key) {
+        if (context != null) {
+            SesamePlugin.apply(context.plugin());
+        }
+    }
+
     private void reset(SettingsContext context) {
         context.preferences().clear();
         context.preferences().apply();
+        SesamePlugin.apply(context.plugin());
         context.ui().showBulletin(Strings.resetDone());
     }
 }
