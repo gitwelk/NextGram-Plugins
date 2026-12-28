@@ -59,6 +59,12 @@
       "versionCode": 6,
       "tag": "dev.nextgram.messagevault-v1.0.5",
       "asset": "dev.nextgram.messagevault-1.0.5.ngp"
+    },
+    {
+      "version": "1.0.6",
+      "versionCode": 7,
+      "tag": "dev.nextgram.messagevault-v1.0.6",
+      "asset": "dev.nextgram.messagevault-1.0.6.ngp"
     }
   ]
 }
