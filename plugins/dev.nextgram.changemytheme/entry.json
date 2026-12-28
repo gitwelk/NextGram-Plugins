@@ -4,7 +4,14 @@
   "name": "Change My Theme",
   "summary": "Hex theme editor with chat colors, custom wallpaper and independent wallpaper blur.",
   "category": "appearance",
-  "tags": ["theme", "colors", "hex", "wallpaper", "blur", "chat"],
+  "tags": [
+    "theme",
+    "colors",
+    "hex",
+    "wallpaper",
+    "blur",
+    "chat"
+  ],
   "license": "GPL-3.0-or-later",
   "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.changemytheme",
   "authors": [
@@ -23,6 +30,12 @@
       "versionCode": 1,
       "tag": "dev.nextgram.changemytheme-v1.0.0",
       "asset": "dev.nextgram.changemytheme-1.0.0.ngp"
+    },
+    {
+      "version": "1.1.0",
+      "versionCode": 2,
+      "tag": "dev.nextgram.changemytheme-v1.1.0",
+      "asset": "dev.nextgram.changemytheme-1.1.0.ngp"
     }
   ]
 }
