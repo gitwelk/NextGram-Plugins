@@ -1,7 +1,5 @@
 package dev.nextgram.messagevault;
 
-import java.util.Locale;
-
 import dev.nextgram.plugin.v1.AbstractNextGramPlugin;
 import dev.nextgram.plugin.v1.Cancellable;
 import dev.nextgram.plugin.v1.PermissionDeniedException;
@@ -45,7 +43,7 @@ public final class MessageVaultPlugin extends AbstractNextGramPlugin {
         this.context = context;
         context.contributions().addSettingsEntry(SettingsEntry.builder("main")
                 .title(LocalizedText.of(TITLE))
-                .subtitle(LocalizedText.of(text(
+                .subtitle(LocalizedText.of(VaultFormat.text(
                         "Keep deleted messages and media",
                         "Сохраняет удалённые сообщения и медиа")))
                 .icon(IconRef.asset("assets/icon.png"))
@@ -137,9 +135,5 @@ public final class MessageVaultPlugin extends AbstractNextGramPlugin {
             return 365;
         }
         return DEFAULT_RETENTION;
-    }
-
-    static String text(String english, String russian) {
-        return "ru".equals(Locale.getDefault().getLanguage()) ? russian : english;
     }
 }

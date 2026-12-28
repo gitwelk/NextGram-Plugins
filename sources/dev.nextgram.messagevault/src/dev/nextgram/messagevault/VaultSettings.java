@@ -1,8 +1,6 @@
 package dev.nextgram.messagevault;
 
-import static dev.nextgram.messagevault.MessageVaultPlugin.text;
-
-import java.util.Locale;
+import static dev.nextgram.messagevault.VaultFormat.text;
 
 import dev.nextgram.plugin.v1.PermissionDeniedException;
 import dev.nextgram.plugin.v1.PluginPreferences;
@@ -64,10 +62,10 @@ final class VaultSettings extends AbstractSettingsScreen {
                 .infoRow(text("0 MB means no size limit. Oldest messages are removed first.",
                         "0 МБ — без ограничения размера. Сначала удаляются самые старые."))
                 .infoRow(text(
-                        String.format(Locale.US, "Stored: %d messages, %s",
-                                stats.count(), formatBytes(stats.bytes())),
-                        String.format(Locale.US, "Сохранено: %d сообщений, %s",
-                                stats.count(), formatBytes(stats.bytes()))))
+                        "Stored: " + VaultFormat.pluralMessages(stats.count())
+                                + ", " + VaultFormat.formatBytes(stats.bytes()),
+                        "Сохранено: " + VaultFormat.pluralMessages(stats.count())
+                                + ", " + VaultFormat.formatBytes(stats.bytes())))
                 .buttonRow("open", text("Saved deleted messages", "Сохранённые удалённые сообщения"),
                         VaultSettings::openArchive)
                 .buttonRow("clear", text("Clear vault", "Очистить хранилище"), VaultSettings::clear)
@@ -116,18 +114,5 @@ final class VaultSettings extends AbstractSettingsScreen {
                 .negative(text("Cancel", "Отмена"), null)
                 .destructive(true)
                 .build());
-    }
-
-    static String formatBytes(long bytes) {
-        if (bytes < 1024) {
-            return bytes + " B";
-        }
-        if (bytes < 1024L * 1024L) {
-            return String.format(Locale.US, "%.1f KB", bytes / 1024f);
-        }
-        if (bytes < 1024L * 1024L * 1024L) {
-            return String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f));
-        }
-        return String.format(Locale.US, "%.2f GB", bytes / (1024f * 1024f * 1024f));
     }
 }
