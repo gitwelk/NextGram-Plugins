@@ -198,6 +198,7 @@ Request only what the plugin uses. Unknown or blocked permissions reject the pac
 | `media.tts` | low | yes | Text-to-speech |
 | `telegram.actions` | high | no | Mark read and similar account actions |
 | `privacy.control` | high | yes | Presence, typing, read receipts, story views and outgoing send delay |
+| `transfer.speed` | high | yes | Download and upload speed boost controls within native connection limits |
 | `internal.access` | critical | yes | Typed unstable host facade; `java`/`hybrid` only |
 | `clipboard.read` | high | yes | Read clipboard text |
 | `clipboard.write` | low | yes | Copy text to clipboard |
@@ -308,6 +309,8 @@ empty, `cancel()`/`update()` are no-ops). Notification interception via
 
 `require(AppearanceHost.class)` requires `ui.appearance`.
 `require(PrivacyHost.class)` requires `privacy.control`.
+`require(TransferSpeedHost.class)` requires `transfer.speed` and exposes download and
+upload boost toggles with levels `1..4`.
 `require(DeletedMessagesHost.class)` requires `messages.deleted` and exposes the retained
 deleted-message vault with its style, retention, listing and clearing calls.
 `require(ProtectedContentHost.class)` requires `protected.content` and exposes

@@ -1,0 +1,34 @@
+{
+  "format": "ngp",
+  "formatVersion": 1,
+  "id": "dev.nextgram.speedboost",
+  "name": "Speed Boost",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "kind": "code",
+  "api": 1,
+  "minHost": ">=13.4.6",
+  "platforms": [
+    "android"
+  ],
+  "entrypoints": {
+    "android": "dev.nextgram.speedboost.SpeedBoostPlugin"
+  },
+  "description": "Boosts file download and upload speed toward Telegram Premium limits with configurable levels from 1 to 4.",
+  "author": {
+    "name": "NextGram",
+    "telegram": "@nextgram"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/icon.png",
+  "permissions": [
+    "ui.settings",
+    "transfer.speed"
+  ],
+  "localization": {
+    "ru": {
+      "name": "Speed Boost",
+      "description": "Ускоряет скачивание и отправку файлов до лимитов Telegram Premium с настройкой уровня от 1 до 4."
+    }
+  }
+}

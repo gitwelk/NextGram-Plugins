@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.nextgram.speedboost",
+  "name": "Speed Boost",
+  "summary": "Boosts file download and upload speed toward Telegram Premium limits with configurable levels from 1 to 4.",
+  "category": "tools",
+  "tags": [
+    "speed",
+    "download",
+    "upload",
+    "files",
+    "boost",
+    "premium"
+  ],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/gitwelk/nextgram-plugins/tree/main/sources/dev.nextgram.speedboost",
+  "authors": [
+    {
+      "name": "NextGram",
+      "url": "https://github.com/gitwelk"
+    }
+  ],
+  "icon": "icon.png",
+  "presentation": {
+    "accent": "#3B82F6"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "tag": "dev.nextgram.speedboost-v1.0.0",
+      "asset": "dev.nextgram.speedboost-1.0.0.ngp"
+    }
+  ]
+}
