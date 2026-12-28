@@ -5,21 +5,15 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
+import dev.nextgram.plugin.v1.PluginContext;
 import dev.nextgram.plugin.v1.host.GhostMessage;
+import dev.nextgram.plugin.v1.snapshots.DialogSnapshot;
 import dev.nextgram.plugin.v1.snapshots.MessageKind;
+import dev.nextgram.plugin.v1.ui.IconRef;
 
 final class VaultFormat {
 
-    private static final int[] AVATAR_COLORS = {
-            0xFF4A90E2,
-            0xFF50B87F,
-            0xFFE67E45,
-            0xFF9B6EDB,
-            0xFFE05C7A,
-            0xFF39A9B5,
-            0xFF7D93A6,
-            0xFFC99A3B
-    };
+    private static final int PREVIEW_LIMIT = 120;
 
     private VaultFormat() {
     }
@@ -142,6 +136,100 @@ final class VaultFormat {
         }
     }
 
+    static IconRef hostIcon(GhostMessage message) {
+        if (isAudio(message)) {
+            return IconRef.host("msg_voice_unmuted");
+        }
+        if (message.kind() == MessageKind.GIF) {
+            return IconRef.host("msg_gif");
+        }
+        if (isVideo(message)) {
+            return IconRef.host("msg_video");
+        }
+        if (message.kind() == MessageKind.STICKER) {
+            return IconRef.host("msg_sticker");
+        }
+        if (message.kind() == MessageKind.PHOTO || isImage(message)) {
+            return IconRef.host("msg_photos");
+        }
+        if (message.kind() == MessageKind.FILE) {
+            return IconRef.host("msg_filehq");
+        }
+        return IconRef.host("msg_message");
+    }
+
+    static String messageContentText(GhostMessage message) {
+        if (message.text() != null && !message.text().isEmpty()) {
+            return message.text();
+        }
+        if (message.caption() != null && !message.caption().isEmpty()) {
+            return message.caption();
+        }
+        return null;
+    }
+
+    static String senderLabel(GhostMessage message) {
+        if (message.outgoing()) {
+            return text("You", "Вы");
+        }
+        if (message.senderName() != null && !message.senderName().isEmpty()) {
+            return message.senderName();
+        }
+        return String.valueOf(message.senderId());
+    }
+
+    static String previewSubtitle(GhostMessage message, String chatTitle) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(formatTime(message.date()));
+
+        String sender = message.outgoing() ? text("You", "Вы") : message.senderName();
+        if (sender != null && !sender.isEmpty() && (message.outgoing() || !sender.equals(chatTitle))) {
+            sb.append(" · ").append(sender).append(": ");
+        } else {
+            sb.append(" · ");
+        }
+
+        String content = messageContentText(message);
+        if (message.hasMedia()) {
+            if (message.kind() == MessageKind.FILE
+                    && message.mediaName() != null
+                    && !message.mediaName().isEmpty()) {
+                sb.append(message.mediaName());
+            } else {
+                sb.append(kindLabel(message));
+            }
+            if (content == null || content.isEmpty()) {
+                if (message.mediaSize() > 0) {
+                    sb.append(" · ").append(formatBytes(message.mediaSize()));
+                }
+            } else {
+                sb.append(", ").append(flatten(content));
+            }
+        } else if (content != null && !content.isEmpty()) {
+            sb.append(flatten(content));
+        } else {
+            sb.append(isAnimatedSticker(message)
+                    ? text("Animated sticker", "Анимированный стикер")
+                    : kindLabel(message));
+        }
+        return truncate(sb.toString(), PREVIEW_LIMIT);
+    }
+
+    static String lookupDialogTitle(PluginContext plugin, int account, long dialogId) {
+        if (plugin != null && account >= 0) {
+            try {
+                DialogSnapshot snapshot = plugin.chats().getDialog(account, dialogId);
+                if (snapshot != null && snapshot.title() != null && !snapshot.title().isEmpty()) {
+                    return snapshot.title();
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return dialogId > 0
+                ? text("Private chat", "Личный чат")
+                : text("Chat", "Чат");
+    }
+
     static boolean isRoundVideo(GhostMessage message) {
         String name = message.mediaName();
         return name != null && name.toLowerCase(Locale.US).contains("round_video");
@@ -185,29 +273,15 @@ final class VaultFormat {
                 || path.endsWith(".png") || path.endsWith(".webp");
     }
 
-    static int avatarColor(long seed) {
-        long hash = seed ^ (seed >>> 32);
-        int index = (int) (Math.abs(hash) % AVATAR_COLORS.length);
-        return AVATAR_COLORS[index];
+    private static String flatten(String value) {
+        return value.replace('\n', ' ').replace('\r', ' ').trim();
     }
 
-    static String initials(String title) {
-        if (title == null) {
-            return "?";
+    private static String truncate(String value, int max) {
+        if (value.length() <= max) {
+            return value;
         }
-        String trimmed = title.trim();
-        if (trimmed.isEmpty()) {
-            return "?";
-        }
-        String[] parts = trimmed.split("\\s+");
-        StringBuilder out = new StringBuilder(2);
-        for (int i = 0; i < parts.length && out.length() < 2; i++) {
-            if (!parts[i].isEmpty()) {
-                int cp = parts[i].codePointAt(0);
-                out.appendCodePoint(Character.toUpperCase(cp));
-            }
-        }
-        return out.length() > 0 ? out.toString() : "?";
+        return value.substring(0, max - 1).trim() + "…";
     }
 
     private static String lower(String value) {

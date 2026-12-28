@@ -41,15 +41,14 @@ periodic cleanup.
 
 ## Permissions
 
-- `ui.settings` — settings entry.
-- `ui.custom_screens` — the archive screen.
+- `ui.settings` — settings and native archive screens.
 - `messages.read` — receives deleted message events.
 - `messages.deleted` — keeps deleted messages and reads the local vault.
 - `chats.read` — chat titles in the archive.
 
 ## Requirements
 
-NextGram Android 13.4.4 or newer with the `messages.deleted` host capability.
+NextGram Android 13.4.6 or newer with the `messages.deleted` host capability.
 
 ## Build
 

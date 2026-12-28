@@ -4,11 +4,11 @@ import static dev.nextgram.messagevault.VaultFormat.text;
 
 import dev.nextgram.plugin.v1.PermissionDeniedException;
 import dev.nextgram.plugin.v1.PluginPreferences;
-import dev.nextgram.plugin.v1.android.AndroidHost;
 import dev.nextgram.plugin.v1.host.DeletedMessagesHost;
 import dev.nextgram.plugin.v1.host.GhostStats;
 import dev.nextgram.plugin.v1.ui.AbstractSettingsScreen;
 import dev.nextgram.plugin.v1.ui.DialogSpec;
+import dev.nextgram.plugin.v1.ui.IconRef;
 import dev.nextgram.plugin.v1.ui.SettingsContext;
 import dev.nextgram.plugin.v1.ui.SettingsSpec;
 
@@ -41,34 +41,51 @@ final class VaultSettings extends AbstractSettingsScreen {
 
         PluginPreferences prefs = context.preferences();
         GhostStats stats = host.stats();
+        String statsSummary = VaultFormat.pluralMessages(stats.count())
+                + " · " + VaultFormat.formatBytes(stats.bytes());
+
         spec.switchRow(MessageVaultPlugin.ENABLED,
-                        text("Save deleted messages", "Сохранять удалённые сообщения"), true)
+                        text("Save deleted messages", "Сохранять удалённые сообщения"),
+                        true,
+                        IconRef.host("msg_saved"))
                 .sliderRow(MessageVaultPlugin.OPACITY,
                         text("Deleted message opacity", "Прозрачность удалённого сообщения"),
                         20, MessageVaultPlugin.DEFAULT_OPACITY, 100)
                 .selectorRow(MessageVaultPlugin.ICON,
                         text("Marker icon", "Иконка-маркер"),
                         MessageVaultPlugin.CROSS,
-                        MessageVaultPlugin.CROSS, MessageVaultPlugin.EYE, MessageVaultPlugin.TRASH)
+                        java.util.Arrays.asList(
+                                MessageVaultPlugin.CROSS,
+                                MessageVaultPlugin.EYE,
+                                MessageVaultPlugin.TRASH),
+                        IconRef.host("msg_palette"))
                 .selectorRow(MessageVaultPlugin.RETENTION,
                         text("Delete after", "Удалять через"),
                         MessageVaultPlugin.DAYS_30,
-                        MessageVaultPlugin.OFF, MessageVaultPlugin.DAYS_7,
-                        MessageVaultPlugin.DAYS_30, MessageVaultPlugin.DAYS_90,
-                        MessageVaultPlugin.DAYS_365)
+                        java.util.Arrays.asList(
+                                MessageVaultPlugin.OFF,
+                                MessageVaultPlugin.DAYS_7,
+                                MessageVaultPlugin.DAYS_30,
+                                MessageVaultPlugin.DAYS_90,
+                                MessageVaultPlugin.DAYS_365),
+                        IconRef.host("msg_delete_auto"))
                 .numberRow(MessageVaultPlugin.MAX_MB,
                         text("Maximum vault size, MB", "Максимальный размер, МБ"),
-                        MessageVaultPlugin.DEFAULT_MAX_MB)
+                        MessageVaultPlugin.DEFAULT_MAX_MB,
+                        IconRef.host("msg_data"))
                 .infoRow(text("0 MB means no size limit. Oldest messages are removed first.",
                         "0 МБ — без ограничения размера. Сначала удаляются самые старые."))
-                .infoRow(text(
-                        "Stored: " + VaultFormat.pluralMessages(stats.count())
-                                + ", " + VaultFormat.formatBytes(stats.bytes()),
-                        "Сохранено: " + VaultFormat.pluralMessages(stats.count())
-                                + ", " + VaultFormat.formatBytes(stats.bytes())))
-                .buttonRow("open", text("Saved deleted messages", "Сохранённые удалённые сообщения"),
-                        VaultSettings::openArchive)
-                .buttonRow("clear", text("Clear vault", "Очистить хранилище"), VaultSettings::clear)
+                .section("archive", text("Archive", "Архив"))
+                .screenRow("open",
+                        text("Saved deleted messages", "Сохранённые удалённые сообщения"),
+                        statsSummary,
+                        VaultArchiveScreen::new,
+                        IconRef.host("msg_archive"))
+                .buttonRow("clear",
+                        text("Clear vault", "Очистить хранилище"),
+                        null,
+                        VaultSettings::clear,
+                        IconRef.host("msg_delete"))
                 .infoRow(text(
                         "Deleted messages stay in the chat with reduced opacity. Media is kept only when it was already downloaded.",
                         "Удалённые сообщения остаются в чате полупрозрачными. Медиа сохраняется, если оно уже было загружено."));
@@ -87,16 +104,6 @@ final class VaultSettings extends AbstractSettingsScreen {
         MessageVaultPlugin.apply(context.plugin());
     }
 
-    private static void openArchive(SettingsContext context) {
-        try {
-            context.plugin().require(AndroidHost.class).openScreen(new VaultArchiveScreen());
-        } catch (PermissionDeniedException | LinkageError unavailable) {
-            context.ui().showToast(text(
-                    "The archive screen is not available in this build.",
-                    "Экран архива недоступен в этой сборке."));
-        }
-    }
-
     private static void clear(SettingsContext context) {
         DeletedMessagesHost host;
         try {
@@ -109,8 +116,10 @@ final class VaultSettings extends AbstractSettingsScreen {
                 .message(text("Every saved deleted message and its media will be removed.",
                         "Все сохранённые удалённые сообщения и медиа будут удалены."))
                 .positive(text("Clear", "Очистить"), () -> host.clear().thenRun(() ->
-                        context.plugin().scheduler().runOnMain(() ->
-                                context.ui().showToast(text("Vault cleared", "Хранилище очищено")))))
+                        context.plugin().scheduler().runOnMain(() -> {
+                            context.ui().showToast(text("Vault cleared", "Хранилище очищено"));
+                            context.refresh();
+                        })))
                 .negative(text("Cancel", "Отмена"), null)
                 .destructive(true)
                 .build());

@@ -3,11 +3,11 @@
   "formatVersion": 1,
   "id": "dev.nextgram.messagevault",
   "name": "Message Vault",
-  "version": "1.0.4",
-  "versionCode": 5,
+  "version": "1.0.5",
+  "versionCode": 6,
   "kind": "code",
   "api": 1,
-  "minHost": ">=13.4.4",
+  "minHost": ">=13.4.6",
   "platforms": [
     "android"
   ],
@@ -23,7 +23,6 @@
   "icon": "assets/icon.png",
   "permissions": [
     "ui.settings",
-    "ui.custom_screens",
     "messages.read",
     "messages.deleted",
     "chats.read"
