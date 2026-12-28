@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import re
 import sys
@@ -75,7 +76,7 @@ def check_image(path, limit, errors, where):
         error(errors, where, "image must be PNG or WebP")
 
 
-def check_source(plugin_id, data, errors, where):
+def check_source(plugin_id, data, errors, where, allow_pending=False):
     if not isinstance(plugin_id, str) or not ID_RE.fullmatch(plugin_id):
         return
     manifest_path = SOURCES / plugin_id / "plugin.json"
@@ -103,10 +104,23 @@ def check_source(plugin_id, data, errors, where):
     ]
     latest = max(candidates, key=lambda release: release["versionCode"], default=None)
     if latest is not None:
-        if manifest.get("version") != latest.get("version"):
-            error(errors, where, "source manifest version must match the latest release")
-        if manifest.get("versionCode") != latest.get("versionCode"):
-            error(errors, where, "source manifest versionCode must match the latest release")
+        manifest_version = manifest.get("version")
+        manifest_code = manifest.get("versionCode")
+        released_versions = {release.get("version") for release in candidates}
+        pending_first_party = (
+            allow_pending
+            and plugin_id.startswith("dev.nextgram.")
+            and isinstance(manifest_code, int)
+            and not isinstance(manifest_code, bool)
+            and manifest_code > latest["versionCode"]
+            and isinstance(manifest_version, str)
+            and manifest_version not in released_versions
+        )
+        if not pending_first_party:
+            if manifest_version != latest.get("version"):
+                error(errors, where, "source manifest version must match the latest release")
+            if manifest_code != latest.get("versionCode"):
+                error(errors, where, "source manifest versionCode must match the latest release")
 
     source = data.get("source")
     source_path = source.rstrip("/") if isinstance(source, str) else ""
@@ -116,7 +130,7 @@ def check_source(plugin_id, data, errors, where):
         error(errors, where, "source must link to sources/<id> in this repository")
 
 
-def check_entry(entry_path, errors):
+def check_entry(entry_path, errors, allow_pending=False):
     where = str(entry_path.relative_to(ROOT))
     try:
         data = json.loads(entry_path.read_text(encoding="utf-8"))
@@ -242,7 +256,7 @@ def check_entry(entry_path, errors):
     releases = data.get("releases")
     if not isinstance(releases, list):
         error(errors, where, "releases must be a list")
-        check_source(plugin_id, data, errors, where)
+        check_source(plugin_id, data, errors, where, allow_pending=allow_pending)
         return plugin_id
 
     seen_codes = set()
@@ -294,20 +308,41 @@ def check_entry(entry_path, errors):
             if not isinstance(fingerprint, str) or not FINGERPRINT_RE.fullmatch(fingerprint):
                 error(errors, label, "invalid signatureFingerprint")
 
-    check_source(plugin_id, data, errors, where)
+    check_source(plugin_id, data, errors, where, allow_pending=allow_pending)
     return plugin_id
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Validate catalog entries")
+    parser.add_argument("--plugin", help="validate only a single plugin entry id")
+    parser.add_argument(
+        "--allow-pending",
+        action="store_true",
+        help="allow first-party source manifests ahead of their latest catalog release",
+    )
+    args = parser.parse_args(argv)
+
     errors = []
     if not PLUGINS.is_dir():
         print("plugins/ directory is missing", file=sys.stderr)
         return 1
 
+    if args.plugin:
+        if not ID_RE.fullmatch(args.plugin):
+            print(f"invalid plugin id: {args.plugin}", file=sys.stderr)
+            return 1
+        entry_path = PLUGINS / args.plugin / "entry.json"
+        if not entry_path.is_file():
+            print(f"plugins/{args.plugin}/entry.json: missing entry", file=sys.stderr)
+            return 1
+        entry_paths = [entry_path]
+    else:
+        entry_paths = sorted(PLUGINS.glob("*/entry.json"))
+
     seen_ids = {}
     count = 0
-    for entry_path in sorted(PLUGINS.glob("*/entry.json")):
-        plugin_id = check_entry(entry_path, errors)
+    for entry_path in entry_paths:
+        plugin_id = check_entry(entry_path, errors, allow_pending=args.allow_pending)
         count += 1
         if plugin_id is None:
             continue

@@ -12,7 +12,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: release-plugin
+  group: auto-release-plugin
   cancel-in-progress: false
 
 jobs:

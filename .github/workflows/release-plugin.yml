@@ -87,7 +87,7 @@ jobs:
         run: python3 tools/prepare_release.py --plugin "$PLUGIN_ID" --bump "$BUMP"
 
       - name: Validate catalog entry
-        run: python3 tools/validate_catalog.py
+        run: python3 tools/validate_catalog.py --plugin "$PLUGIN_ID"
 
       - name: Check tag
         env:

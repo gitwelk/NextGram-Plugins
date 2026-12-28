@@ -92,7 +92,7 @@ jobs:
           done < tags.txt
 
       - name: Validate entries
-        run: python tools/validate_catalog.py
+        run: python tools/validate_catalog.py --allow-pending
 
       - name: Build index
         run: |

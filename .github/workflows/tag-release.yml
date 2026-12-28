@@ -10,7 +10,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: release-plugin
+  group: tag-release-plugin
   cancel-in-progress: false
 
 jobs:
